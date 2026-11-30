@@ -20,10 +20,13 @@ import {
 import { createPapersAdapter, type PapersAdapter } from "../adapters/papers";
 import { phAdapter } from "../adapters/ph";
 import { createIndexedPhReader, readIndexedPhSearch } from "../adapters/ph/indexed";
+import { phProvenance } from "../adapters/ph/meta";
 import { createPodcastsAdapter, type PodcastsAdapter, UpstreamError } from "../adapters/podcasts";
 import { createRedditAdapter, type RedditAdapter, UpstreamError as RedditUpstreamError } from "../adapters/reddit";
 import type { CollectionAdapter, CollectionSummary, Provenance, SearchHit } from "../adapters/types";
 import { searchPlaces } from "../lib/nomad-search";
+import { type CatalogProduct, phPublication } from "../lib/ph-publication";
+import { PUBLIC_ORIGIN } from "../lib/site";
 import { COLLECTION_CAP, GLOBAL_CAP, mergeResults, SEARCH_TIMEOUT_MS } from "../search";
 
 export type Env = {
@@ -46,6 +49,7 @@ export type AppDeps = {
   papers?: (env: Env) => PapersAdapter;
   food?: (env: Env) => FoodAdapter;
   phIndex?: (env: Env) => ReturnType<typeof createIndexedPhReader> | null;
+  phCatalog?: (page: string) => Promise<CatalogProduct[] | null>;
   /** Per-adapter search deadline; does not change adapter fetch behaviour. */
   searchTimeoutMs?: number;
 };
@@ -263,6 +267,35 @@ export function createApp(deps: AppDeps) {
   });
 
   app.get("/ph/summary", async (c) => c.json(await phAdapter.summary()));
+
+  app.get("/ph/catalog/:page", async (c) => {
+    const page = c.req.param("page");
+    const rows = await deps.phCatalog?.(page).catch(() => undefined);
+    if (rows === null) return c.json({ error: "not_found" }, 404);
+    if (!Array.isArray(rows)) return c.json({ error: "ph_catalog_unavailable" }, 503);
+
+    const limit = clamp(c.req.query("limit"), 20, 1, 50);
+    const offset = clamp(c.req.query("offset"), 0, 0, rows.length);
+    c.header("Cache-Control", "public, max-age=3600");
+    return c.json({
+      rows: rows.slice(offset, offset + limit).map((row) => ({
+        ...row,
+        publicUrl: `${PUBLIC_ORIGIN}/ph/products/${encodeURIComponent(row.slug)}/`,
+      })),
+      limit,
+      offset,
+      total: rows.length,
+      provenance: {
+        ...phProvenance(),
+        via: "TechData published Product Hunt reading catalog",
+        viaUrl: `${PUBLIC_ORIGIN}/ph/catalog/${page}/`,
+        exportedAt: phPublication.exportedAt,
+        catalogPage: Number(page),
+        catalogPages: phPublication.catalogPages,
+        catalogProducts: phPublication.products,
+      },
+    });
+  });
 
   const phIndexFor =
     deps.phIndex ??
