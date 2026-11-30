@@ -154,10 +154,31 @@ describe("reddit adapter", () => {
         ),
     });
     await a.snapshot(snapshot.subreddit, snapshot.date);
-    expect(await a.search(snapshot.posts[0]?.title ?? "")).toEqual([]);
+    await expect(a.search(snapshot.posts[0]?.title ?? "")).rejects.toMatchObject({ state: "expired" });
     removed = true;
     expect(await a.search(snapshot.posts[0]?.title ?? "")).toEqual([]);
   });
+
+  it("keeps an available older community capture when its newer capture expired", async () => {
+    const entry = catalog.entries.find((row) => row.subreddit === snapshot.subreddit);
+    if (!entry) throw new Error("Missing fixture catalog entry");
+    const older = { ...entry, date: "2026-10-08", expiresAt: "2026-10-10T01:00:00Z" };
+    const expired = { ...entry, date: "2026-10-09", expiresAt: "2026-10-09T12:00:00Z" };
+    const a = createRedditAdapter({
+      now,
+      fetch: async () => Response.json({ ...catalog, entries: [older, expired] }),
+    });
+    const hits = await a.search(entry.subreddit);
+    expect(hits).toEqual([
+      expect.objectContaining({
+        kind: "communities",
+        meta: older.date,
+        href: expect.stringContaining(`date=${older.date}`),
+      }),
+    ]);
+    expect((await a.summary()).counts.snapshots).toBe(1);
+  });
+
   it("rejects invalid and mismatched pinned identities", async () => {
     const a = adapter();
     await expect(a.snapshot("../admin", snapshot.date)).rejects.toMatchObject({ status: 400 });
@@ -170,6 +191,25 @@ describe("reddit API", () => {
   const a = adapter();
   // These tests target Reddit routes only; no source file or network is read.
   const app = createApp({ nomad: async () => ({ cities: [] }) as never, reddit: () => a });
+
+  it("reports an expired catalog as unavailable in global search", async () => {
+    const expiredApp = createApp({
+      nomad: async () => ({ cities: [] }) as never,
+      reddit: () =>
+        createRedditAdapter({
+          fetch: fixtureFetcher().fetch,
+          now: () => new Date("2026-11-30T00:00:00Z"),
+        }),
+    });
+    const res = await expiredApp.request("/api/search?collection=reddit&q=AI_Agents");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toMatchObject({
+      hits: [],
+      collections: [{ id: "reddit", ok: false, count: 0, error: "unavailable" }],
+    });
+  });
+
   it("serves catalog and pinned snapshots with provenance and no-store", async () => {
     const catalogResponse = await app.request("/api/reddit/catalog");
     expect(catalogResponse.status).toBe(200);
