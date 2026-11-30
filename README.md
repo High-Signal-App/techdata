@@ -213,6 +213,16 @@ filtered page can contain zero rows and still have a continuation cursor.
 `GET /api/ph/product?slug=…` resolves an exact full-catalog slug. Both routes
 return source provenance and are unavailable until the index is bound.
 
+For a fresh D1 index database, the same builder can emit its import SQL:
+
+```sh
+uv run --python 3.12 scripts/prepare-ph-search-index.py producthunt-full.parquet ph-index.sqlite --d1-sql ph-index.sql
+```
+
+The SQL imports product and category rows, rebuilds the full-text index in
+batches, and publishes the readiness row after integrity and row-count checks.
+Verify the imported revision before attaching the database to a Worker.
+
 Regenerate the small summary using the pinned WASM dependency (no additional
 production dependency). The script checks the full SHA-256 and both totals,
 uses the same default SQL sort as the browser, and enforces a 150 KiB gzip cap.

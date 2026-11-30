@@ -11,7 +11,9 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "tests/fixtures/ph/sample.parquet"
-prepare_index = runpy.run_path(str(ROOT / "scripts/prepare-ph-search-index.py"))["prepare_index"]
+builder = runpy.run_path(str(ROOT / "scripts/prepare-ph-search-index.py"))
+prepare_index = builder["prepare_index"]
+export_d1_seed = builder["export_d1_seed"]
 
 
 class ProductHuntSearchIndexTests(unittest.TestCase):
@@ -70,6 +72,44 @@ class ProductHuntSearchIndexTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 prepare_index(SOURCE, output, self.manifest(0))
             self.assertEqual(output.read_bytes(), b"existing data")
+
+    def test_d1_seed_rebuilds_index_and_publishes_verified_revision(self):
+        with TemporaryDirectory() as directory, closing(duckdb.connect()) as browser:
+            record_count = browser.execute("SELECT count(*) FROM read_parquet(?)", [str(SOURCE)]).fetchone()[0]
+            manifest = self.manifest(record_count)
+            indexed = Path(directory) / "ph.sqlite"
+            seed = Path(directory) / "seed.sql"
+            prepare_index(SOURCE, indexed, manifest)
+            self.assertEqual(export_d1_seed(indexed, seed, manifest), seed.stat().st_size)
+            with self.assertRaises(FileExistsError):
+                export_d1_seed(indexed, seed, manifest)
+
+            script = seed.read_text(encoding="utf-8")
+            self.assertTrue(all(len(line) <= 90_000 for line in seed.read_bytes().splitlines()))
+            before_promotion, activation = script.rsplit("INSERT INTO ph_export", maxsplit=1)
+            with closing(sqlite3.connect(":memory:")) as restored, closing(sqlite3.connect(indexed)) as source:
+                restored.executescript(before_promotion)
+                self.assertEqual(restored.execute("SELECT count(*) FROM ph_export").fetchone()[0], 0)
+                restored.executescript("INSERT INTO ph_export" + activation)
+                for statement in [
+                    "SELECT * FROM ph_export",
+                    "SELECT * FROM ph ORDER BY id",
+                    "SELECT * FROM ph_category ORDER BY category, product_id",
+                    "SELECT rowid FROM ph_fts WHERE ph_fts MATCH 'automation' ORDER BY rowid",
+                ]:
+                    self.assertEqual(restored.execute(statement).fetchall(), source.execute(statement).fetchall())
+
+                restored.execute("DELETE FROM ph_export")
+                restored.execute("DELETE FROM ph_category WHERE product_id = (SELECT min(product_id) FROM ph_category)")
+                restored.executescript("INSERT INTO ph_export" + activation)
+                self.assertEqual(restored.execute("SELECT count(*) FROM ph_export").fetchone()[0], 0)
+
+    def test_seed_literals_preserve_line_separators_without_splitting_statements(self):
+        value = "Product's title\u2028Second line\u2029Another line\u0085More text\nTrailing line"
+        literal = builder["sql_literal"](value)
+        self.assertEqual(literal.splitlines(), [literal])
+        with closing(sqlite3.connect(":memory:")) as database:
+            self.assertEqual(database.execute(f"SELECT {literal}").fetchone()[0], value)
 
 
 if __name__ == "__main__":
