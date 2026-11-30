@@ -35,6 +35,12 @@ CREATE TABLE ph (
     producthunt_url TEXT,
     searchable TEXT NOT NULL
 );
+CREATE TABLE ph_category (
+    category TEXT NOT NULL,
+    product_id INTEGER NOT NULL,
+    has_website INTEGER NOT NULL,
+    PRIMARY KEY (category, product_id)
+) WITHOUT ROWID;
 """
 
 ORDERED_SOURCE_QUERY = """
@@ -70,6 +76,12 @@ def prepare_index(source: Path, output: Path, manifest: dict) -> dict:
                 found += len(batch)
             if found != manifest["sourceRecords"]:
                 raise ValueError(f"Expected {manifest['sourceRecords']} Product Hunt rows, got {found}")
+            index.execute(
+                "INSERT INTO ph_category "
+                "SELECT DISTINCT c.value, p.id, coalesce(trim(p.website_url), '') <> '' "
+                "FROM ph p, json_each(p.categories) c WHERE c.type = 'text'"
+            )
+            index.execute("CREATE INDEX ph_category_website ON ph_category (category, has_website, product_id)")
             index.execute(
                 "CREATE VIRTUAL TABLE ph_fts USING fts5("
                 "searchable, content='ph', content_rowid='rowid', tokenize='trigram')"
