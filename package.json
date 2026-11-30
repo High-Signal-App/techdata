@@ -27,6 +27,7 @@
     "@astrojs/cloudflare": "14.3.4",
     "@astrojs/react": "7.0.0",
     "@duckdb/duckdb-wasm": "1.32.0",
+    "@saas-maker/app-health": "https://github.com/sass-maker/app-health/releases/download/node-v0.4.0/saas-maker-app-health-0.4.0.tgz",
     "@saas-maker/motion": "github:sass-maker/ui-library#ac09bd09719a341c966fcdd92edc6995168892cc&path:/packages/motion",
     "@saas-maker/templates": "github:sass-maker/ui-library#ac09bd09719a341c966fcdd92edc6995168892cc&path:/packages/templates",
     "@saas-maker/ui": "github:sass-maker/ui-library#ac09bd09719a341c966fcdd92edc6995168892cc&path:/packages/ui",

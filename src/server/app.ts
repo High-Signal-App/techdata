@@ -2,6 +2,8 @@
  * techdata API (Hono), mounted at /api/* by src/pages/api/[...path].ts. Every
  * route is read-only and wraps data with its provenance.
  */
+import { createAppHealthClient } from "@saas-maker/app-health";
+import { honoMiddleware } from "@saas-maker/app-health/hono";
 import { Hono } from "hono";
 import { createFoodAdapter, type FoodAdapter, FoodUpstreamError } from "../adapters/food";
 import { nomadProvenance, nomadSummary } from "../adapters/nomad/meta";
@@ -15,6 +17,9 @@ import { searchPlaces } from "../lib/nomad-search";
 import { COLLECTION_CAP, GLOBAL_CAP, mergeResults, SEARCH_TIMEOUT_MS } from "../search";
 
 export type Env = {
+  APP_HEALTH_INGEST_KEY?: string;
+  APP_HEALTH_ENVIRONMENT?: string;
+  APP_HEALTH_RELEASE?: string;
   PODCASTS_API_BASE?: string;
   REDDIT_INSIGHTS_API_BASE?: string;
   RESEARCH_PAPERS_BASE?: string;
@@ -52,8 +57,29 @@ const FILE_KEYS = new Set([
 ]);
 const fileContentType = (key: string) => FILE_TYPES[key.slice(key.lastIndexOf(".") + 1)];
 
+type AppEnvironment = { Bindings: Env };
+
 export function createApp(deps: AppDeps) {
-  const app = new Hono<{ Bindings: Env }>().basePath("/api");
+  const app = new Hono<AppEnvironment>().basePath("/api");
+  app.use(
+    "*",
+    honoMiddleware<AppEnvironment>({
+      client: ({ env }) => {
+        const key = env?.APP_HEALTH_INGEST_KEY?.trim();
+        if (!key) return null;
+        return createAppHealthClient({
+          key,
+          environment: env.APP_HEALTH_ENVIRONMENT ?? "production",
+          release: env.APP_HEALTH_RELEASE ?? "techdata",
+          endpoint: "https://ingest.sassmaker.com/v1/ingest",
+          runtime: "worker",
+          disableTimer: true,
+          maxRetries: 1,
+          requestTimeoutMs: 1_500,
+        });
+      },
+    }),
+  );
   const podcastsFor = deps.podcasts ?? ((env: Env) => createPodcastsAdapter({ base: env?.PODCASTS_API_BASE }));
   const redditAdapters = new Map<string, RedditAdapter>();
   const redditFor =
