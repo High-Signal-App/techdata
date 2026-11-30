@@ -5,6 +5,7 @@ import type { Dataset } from "../src/adapters/nomad/places";
 import { createPapersAdapter } from "../src/adapters/papers";
 import { createPodcastsAdapter } from "../src/adapters/podcasts";
 import { createRedditAdapter } from "../src/adapters/reddit";
+import { createPublicationReader, phPublication } from "../src/lib/ph-publication";
 import { SEARCH_TIMEOUT_MS, type SearchResponse } from "../src/search";
 import { createApp } from "../src/server/app";
 import redditCatalog from "./fixtures/reddit/catalog.json";
@@ -60,6 +61,43 @@ const get = async (path: string) => {
   const res = await app.request(path);
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 };
+
+describe("published Product Hunt catalog API", () => {
+  const items = [
+    { slug: "first", name: "First", tagline: "", categories: ["Productivity"] },
+    { slug: "second", name: "Second", tagline: "One more", categories: ["Developer Tools"] },
+  ];
+  const read = vi.fn(async (path: string) =>
+    path === "/data/ph/publication/catalog/1.json" ? Response.json(items) : new Response(null, { status: 503 }),
+  );
+  const publication = createPublicationReader(read);
+  const catalog = createApp({ nomad: async () => dataset, phCatalog: publication.catalog });
+
+  it("preserves page order and the published export date in a bounded response", async () => {
+    const response = await catalog.request("/api/ph/catalog/1?limit=1&offset=1");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      rows: [{ ...items[1], publicUrl: "https://data.highsignal.app/ph/products/second/" }],
+      limit: 1,
+      offset: 1,
+      total: 2,
+      provenance: {
+        collectedAt: null,
+        exportedAt: phPublication.exportedAt,
+        catalogPage: 1,
+        catalogPages: phPublication.catalogPages,
+        catalogProducts: phPublication.products,
+      },
+    });
+  });
+
+  it("distinguishes a missing page from an unavailable publication asset", async () => {
+    const missing = await catalog.request(`/api/ph/catalog/${phPublication.catalogPages + 1}`);
+    expect(missing.status).toBe(404);
+    const unavailable = await catalog.request("/api/ph/catalog/2");
+    expect(unavailable.status).toBe(503);
+  });
+});
 
 describe("public allowlisted data files", () => {
   const content = "0123456789";
