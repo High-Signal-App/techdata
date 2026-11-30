@@ -8,14 +8,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@saas-maker/ui/componen
 import { ArrowUpRightIcon, PlusIcon, XIcon } from "lucide-react";
 import * as React from "react";
 import { NOMAD_SNAPSHOT, nomadProvenanceInfo } from "../../adapters/nomad/meta";
-import { fold, format, known } from "../../adapters/nomad/model.js";
+import { fold } from "../../adapters/nomad/model.js";
 import {
   COMPARE_METRICS,
+  comparisonCell,
   type Dataset,
   explorable,
   type Place,
   sourceUrl,
-  unusualCost,
 } from "../../adapters/nomad/places";
 import { useJsonResource } from "../../lib/resource";
 import { useUrlParam } from "../../lib/url-state";
@@ -107,14 +107,13 @@ export default function ComparePlaces() {
                     {label}
                   </th>
                   {chosen.map((p) => {
-                    const v = p[key];
-                    const flag =
-                      type === "money" &&
-                      (key.startsWith("cost_for_") ? unusualCost(v) : known(v) && (v as number) > 30000);
+                    const { display, unusualSourceEstimate } = comparisonCell(p, key, type);
                     return (
                       <td key={p.slug} className="border-b border-hairline px-4 py-2.5 text-right tabular-nums">
-                        {format(v, type)}
-                        {flag && <span className="block text-xs text-muted-foreground">unusual source estimate</span>}
+                        {display}
+                        {unusualSourceEstimate && (
+                          <span className="block text-xs text-muted-foreground">unusual source estimate</span>
+                        )}
                       </td>
                     );
                   })}

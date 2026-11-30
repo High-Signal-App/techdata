@@ -291,6 +291,38 @@ describe("api", () => {
     expect((await get("/api/nomad/places/nowhere")).status).toBe(404);
   });
 
+  it("compares exactly the browser's Nomad metrics in the requested place order", async () => {
+    const { status, body } = await get("/api/nomad/compare?places=lisbon-portugal,chiang-mai-thailand");
+    expect(status).toBe(200);
+    expect(body.provenance).toMatchObject({ source: "Nomads.com", collectedAt: "2026-09-07" });
+    expect(body.data).toMatchObject({
+      comparisonPath: "/nomad/compare/?places=lisbon-portugal%2Cchiang-mai-thailand",
+      places: [{ slug: "lisbon-portugal" }, { slug: "chiang-mai-thailand" }],
+      metrics: expect.arrayContaining([
+        {
+          id: "cost_for_nomad_usd_per_month",
+          label: "Nomad / month",
+          type: "money",
+          values: [
+            { value: 5079, display: "$5,079", unusualSourceEstimate: false },
+            { value: 1303, display: "$1,303", unusualSourceEstimate: false },
+          ],
+        },
+      ]),
+    });
+    expect((body.data as { metrics: unknown[] }).metrics).toHaveLength(22);
+    expect((await get("/api/nomad/compare?places=lisbon-portugal,missing")).status).toBe(404);
+  });
+
+  it.each(["", "lisbon-portugal", "lisbon-portugal,lisbon-portugal", "a,b,c,d", "a,../b"])(
+    "rejects an invalid Nomad comparison selection (%s)",
+    async (selection) => {
+      const { status, body } = await get(`/api/nomad/compare?places=${encodeURIComponent(selection)}`);
+      expect(status).toBe(400);
+      expect(body.error).toBe("invalid_places");
+    },
+  );
+
   it("searches across collections without naming unverified speakers", async () => {
     const { body } = await get("/api/search?q=lisbon");
     const hits = body.hits as { collection: string; kind: string; title: string; subtitle?: string }[];
