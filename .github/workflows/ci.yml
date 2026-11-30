@@ -24,4 +24,6 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run lint
       - run: pnpm run test
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --python 3.12 --with duckdb==1.5.1 python -B tests/ph-search-index-test.py
       - run: pnpm run build

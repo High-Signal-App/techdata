@@ -189,11 +189,22 @@ is inferred from page views.
   only one bundle: the smaller EH on supported browsers, otherwise MVP.
 - Full filtered exports are prepared on request, then downloaded through the
   export menu; they do not block the first interactive page.
-- Only the DuckDB-WASM path is implemented; the DuckDB-WASM vs D1 benchmark is open.
-  The shared ⌘K index lazily merges client `searchPh()` hits with server results.
+- The shared ⌘K index lazily merges client `searchPh()` hits with server results.
 - No per-row server API, writes, votes or launch dates. Attribution: Product Hunt
   (public product pages), catalogue by ph-catalog. Per-record collection dates are
   absent; the release publication date is not used as a collection date.
+
+For local search-index development, build a SQLite index from the same public
+Parquet used by the browser:
+
+```sh
+uv run --python 3.12 scripts/prepare-ph-search-index.py /path/to/producthunt-full.parquet /path/to/new-ph-index.sqlite
+uv run --python 3.12 --with duckdb==1.5.1 python -B tests/ph-search-index-test.py
+```
+
+The builder verifies the manifest checksum, source count and unique slugs.
+The index stores the source revision and defaults to the browser's alphabetical
+order. The live product query path remains DuckDB-WASM.
 
 Regenerate the small summary using the pinned WASM dependency (no additional
 production dependency). The script checks the full SHA-256 and both totals,
