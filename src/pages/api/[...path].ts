@@ -11,4 +11,4 @@ const app = createApp({
   nomad: async () => (await import("../../../public/data/nomad/cities.json")).default as unknown as Dataset,
 });
 
-export const ALL: APIRoute = ({ request }) => app.fetch(request, env as Env);
+export const ALL: APIRoute = ({ request, locals }) => app.fetch(request, env as Env, locals.cfContext);

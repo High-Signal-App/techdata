@@ -17,6 +17,9 @@ importers:
       '@duckdb/duckdb-wasm':
         specifier: 1.32.0
         version: 1.32.0
+      '@saas-maker/app-health':
+        specifier: https://github.com/sass-maker/app-health/releases/download/node-v0.4.0/saas-maker-app-health-0.4.0.tgz
+        version: https://github.com/sass-maker/app-health/releases/download/node-v0.4.0/saas-maker-app-health-0.4.0.tgz(hono@4.13.13)
       '@saas-maker/motion':
         specifier: github:sass-maker/ui-library#ac09bd09719a341c966fcdd92edc6995168892cc&path:/packages/motion
         version: https://codeload.github.com/sass-maker/ui-library/tar.gz/ac09bd09719a341c966fcdd92edc6995168892cc#path:/packages/motion(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -1709,6 +1712,18 @@ packages:
 
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
+
+  '@saas-maker/app-health@https://github.com/sass-maker/app-health/releases/download/node-v0.4.0/saas-maker-app-health-0.4.0.tgz':
+    resolution: {tarball: https://github.com/sass-maker/app-health/releases/download/node-v0.4.0/saas-maker-app-health-0.4.0.tgz}
+    version: 0.4.0
+    peerDependencies:
+      express: '>=4.19.0 <6'
+      hono: '>=4.10.0 <5'
+    peerDependenciesMeta:
+      express:
+        optional: true
+      hono:
+        optional: true
 
   '@saas-maker/motion@https://codeload.github.com/sass-maker/ui-library/tar.gz/ac09bd09719a341c966fcdd92edc6995168892cc#path:/packages/motion':
     resolution: {path: /packages/motion, tarball: https://codeload.github.com/sass-maker/ui-library/tar.gz/ac09bd09719a341c966fcdd92edc6995168892cc}
@@ -4934,6 +4949,10 @@ snapshots:
     optional: true
 
   '@rolldown/pluginutils@1.0.1': {}
+
+  '@saas-maker/app-health@https://github.com/sass-maker/app-health/releases/download/node-v0.4.0/saas-maker-app-health-0.4.0.tgz(hono@4.13.13)':
+    optionalDependencies:
+      hono: 4.13.13
 
   '@saas-maker/motion@https://codeload.github.com/sass-maker/ui-library/tar.gz/ac09bd09719a341c966fcdd92edc6995168892cc#path:/packages/motion(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
