@@ -241,7 +241,11 @@ describe("papers public export adapter", () => {
     const a = createPapersAdapter({ fetch, now, base: "https://fixtures.example" });
     const app = createApp({
       nomad: async () => ({ cities: [], count: 0 }),
-      reddit: () => createRedditAdapter({ fetch: async () => Response.json(redditCatalog) }),
+      reddit: () =>
+        createRedditAdapter({
+          fetch: async () => Response.json(redditCatalog),
+          now: () => new Date(redditCatalog.generatedAt),
+        }),
       podcasts: () => createPodcastsAdapter({ fetch: async () => Response.json({}) }),
       papers: (env) => {
         expect(env.RESEARCH_PAPERS_BASE).toBe("https://fixtures.example");

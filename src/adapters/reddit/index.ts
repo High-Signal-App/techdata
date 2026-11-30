@@ -166,6 +166,15 @@ export function createRedditAdapter(
     const latest = [data.generatedAt, ...data.entries.map((e) => e.capturedAt)].sort().at(-1) ?? null;
     return { data, provenance: provenance(url, latest) };
   }
+  async function availableCatalog() {
+    const { data, provenance } = await catalog();
+    const checkedAt = now().getTime();
+    const entries = data.entries.filter((entry) => Date.parse(entry.expiresAt) > checkedAt);
+    if (data.entries.length && !entries.length) {
+      throw new UpstreamError(503, provenance.viaUrl, "expired", provenance);
+    }
+    return { entries, provenance };
+  }
   async function snapshot(subreddit: string, date: string, version?: string): Promise<Envelope<Snapshot>> {
     if (
       !/^[A-Za-z0-9_]{2,30}$/.test(subreddit) ||
@@ -207,15 +216,15 @@ export function createRedditAdapter(
     catalog,
     snapshot,
     async summary(): Promise<CollectionSummary> {
-      const { data, provenance } = await catalog();
+      const { entries, provenance } = await availableCatalog();
       return {
         id: "reddit",
         label: "Reddit Insights",
         description: "Captured community threads and retained discussion, with coverage and pinned revisions.",
         counts: {
-          communities: new Set(data.entries.map((e) => e.subreddit.toLowerCase())).size,
-          "snapshot dates": new Set(data.entries.map((e) => e.date)).size,
-          snapshots: data.entries.length,
+          communities: new Set(entries.map((e) => e.subreddit.toLowerCase())).size,
+          "snapshot dates": new Set(entries.map((e) => e.date)).size,
+          snapshots: entries.length,
         },
         provenance,
         mode: "read-only",
@@ -224,10 +233,10 @@ export function createRedditAdapter(
     async search(query: string, limit = 5, options: SearchOptions = {}): Promise<SearchHit[]> {
       const q = query.trim().toLowerCase().slice(0, 120);
       if (!q) return [];
-      const { data } = await catalog();
+      const { entries } = await availableCatalog();
       const bound = Math.min(10, Math.max(1, limit));
       const latest = new Map<string, CatalogEntry>();
-      for (const e of data.entries)
+      for (const e of entries)
         if (!latest.has(e.subreddit) || e.date > (latest.get(e.subreddit)?.date ?? "")) latest.set(e.subreddit, e);
       const hits: SearchHit[] = [...latest.values()]
         .filter((e) => e.subreddit.toLowerCase().includes(q))

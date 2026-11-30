@@ -12,6 +12,8 @@ import redditCatalog from "./fixtures/reddit/catalog.json";
 const dataset = JSON.parse(
   readFileSync(new URL("../public/data/nomad/cities.json", import.meta.url), "utf8"),
 ) as Dataset;
+const redditNow = () => new Date(redditCatalog.generatedAt);
+const redditAdapter = () => createRedditAdapter({ fetch: async () => Response.json(redditCatalog), now: redditNow });
 
 const upstream = async (url: string) => {
   const u = new URL(url);
@@ -50,7 +52,7 @@ const foodAdapter = () =>
 const app = createApp({
   nomad: async () => dataset,
   papers: () => createPapersAdapter({ fetch: async () => new Response(null, { status: 404 }) }),
-  reddit: () => createRedditAdapter({ fetch: async () => Response.json(redditCatalog) }),
+  reddit: redditAdapter,
   podcasts: () => createPodcastsAdapter({ base: "https://api.example/api", fetch: upstream }),
   food: () => foodAdapter(),
 });
@@ -306,7 +308,7 @@ describe("api", () => {
       release = resolve;
     });
     const podcasts = createPodcastsAdapter({ fetch: upstream });
-    const reddit = createRedditAdapter({ fetch: async () => Response.json(redditCatalog) });
+    const reddit = redditAdapter();
     const papers = createPapersAdapter({ fetch: async () => new Response(null, { status: 404 }) });
     const parallel = createApp({
       nomad: async () => {
@@ -377,7 +379,7 @@ describe("api", () => {
             throw new Error("upstream details stay private");
           },
         }),
-        reddit: () => createRedditAdapter({ fetch: async () => Response.json(redditCatalog) }),
+        reddit: redditAdapter,
         papers: () => createPapersAdapter({ fetch: async () => new Response(null, { status: 404 }) }),
         food: () => foodAdapter(),
       });
@@ -408,7 +410,7 @@ describe("api", () => {
       const a = createApp({
         nomad: async () => dataset,
         reddit: () => ({
-          ...createRedditAdapter({ fetch: async () => Response.json(redditCatalog) }),
+          ...redditAdapter(),
           search: async () => new Promise<never>(() => {}),
         }),
       });
@@ -435,6 +437,7 @@ describe("api", () => {
         nomad: async () => dataset,
         reddit: () =>
           createRedditAdapter({
+            now: redditNow,
             fetch: async () => {
               await new Promise((resolve) => setTimeout(resolve, 3000));
               return Response.json(redditCatalog);
@@ -454,7 +457,7 @@ describe("api", () => {
   it("retains request-local partial hits on timeout, applying kind filters and caps", async () => {
     vi.useFakeTimers();
     try {
-      const reddit = createRedditAdapter({ fetch: async () => Response.json(redditCatalog) });
+      const reddit = redditAdapter();
       const a = createApp({
         nomad: async () => dataset,
         searchTimeoutMs: 25,

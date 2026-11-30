@@ -164,8 +164,9 @@ is inferred from page views.
   topics. Coverage is always shown: retained comments are filtered and scores
   and reply totals are recorded values, never current Reddit values.
 - Not-archived, removed revision, expired and unavailable states remain distinct.
-  Snapshot reads use no-store and pinned `?v=` requests; global search only searches
-  community names plus bounded, already loaded latest snapshots still catalogued.
+  Snapshot reads use no-store and pinned `?v=` requests. Global search returns
+  community matches and bounded, already loaded snapshots with an active serving
+  lease. An expired catalog is reported as unavailable.
 - `REDDIT_INSIGHTS_API_BASE` can override the public origin (no configuration
   change required). No writes, archive access or collector changes.
 
