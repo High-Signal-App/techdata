@@ -10,7 +10,7 @@
  */
 import type { ExportColumn } from "@saas-maker/ui/lib/export";
 import { emptyFilters, type FilterDef, type FilterState, filterRows, readFilters } from "@saas-maker/ui/lib/filters";
-import { costKey, known, type MetricType, metrics, type ProfileId, profiles } from "./model.js";
+import { costKey, format, known, type MetricType, metrics, type ProfileId, profiles } from "./model.js";
 
 /** One record exactly as Nomad Atlas publishes it in cities.json. */
 export type Place = {
@@ -346,6 +346,13 @@ export const exportColumns: ExportColumn<Place>[] = PLACE_FIELDS.map((k) => ({ i
 
 /** The 22 comparison metrics, as Nomad Atlas lists them. */
 export const COMPARE_METRICS = metrics as [keyof Place, string, MetricType][];
+
+export function comparisonCell(place: Place, key: keyof Place, type: MetricType) {
+  const value = place[key] ?? null;
+  const unusualSourceEstimate =
+    type === "money" && (key.startsWith("cost_for_") ? unusualCost(value) : known(value) && value > 30000);
+  return { value, display: format(value, type), unusualSourceEstimate };
+}
 
 /** Only https://nomads.com/ links leave the app, as on Nomad Atlas. */
 export function sourceUrl(p: Pick<Place, "url">): string {

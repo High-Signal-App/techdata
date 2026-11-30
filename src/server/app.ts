@@ -7,7 +7,16 @@ import { honoMiddleware } from "@saas-maker/app-health/hono";
 import { Hono } from "hono";
 import { createFoodAdapter, type FoodAdapter, FoodUpstreamError } from "../adapters/food";
 import { nomadProvenance, nomadSummary } from "../adapters/nomad/meta";
-import { type Dataset, explorable, type Place, queryPlaces, readPlacesQuery } from "../adapters/nomad/places";
+import {
+  COMPARE_METRICS,
+  comparisonCell,
+  type Dataset,
+  explorable,
+  type Place,
+  queryPlaces,
+  readPlacesQuery,
+  sourceUrl,
+} from "../adapters/nomad/places";
 import { createPapersAdapter, type PapersAdapter } from "../adapters/papers";
 import { phAdapter } from "../adapters/ph";
 import { createIndexedPhReader, readIndexedPhSearch } from "../adapters/ph/indexed";
@@ -310,6 +319,42 @@ export function createApp(deps: AppDeps) {
     const place = (await places()).find((p) => p.slug === c.req.param("slug"));
     if (!place) return c.json({ error: "not_found" }, 404);
     return c.json({ data: place, provenance: nomadProvenance });
+  });
+
+  app.get("/nomad/compare", async (c) => {
+    const raw = c.req.query("places") ?? "";
+    const slugs = raw.split(",");
+    if (
+      slugs.length < 2 ||
+      slugs.length > 3 ||
+      new Set(slugs).size !== slugs.length ||
+      slugs.some((slug) => slug.length > 160 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
+    ) {
+      return c.json({ error: "invalid_places", message: "Supply two or three distinct Nomad place slugs." }, 400);
+    }
+    const available = await places();
+    const chosen = slugs.map((slug) => available.find((place) => place.slug === slug));
+    const missing = slugs.filter((_, index) => !chosen[index]);
+    if (missing.length) return c.json({ error: "not_found", missing }, 404);
+    const compared = chosen.filter((place): place is Place => place !== undefined);
+    return c.json({
+      data: {
+        comparisonPath: `/nomad/compare/?${new URLSearchParams({ places: raw })}`,
+        places: compared.map((place) => ({
+          slug: place.slug,
+          name: place.name,
+          country: place.country,
+          sourceUrl: sourceUrl(place),
+        })),
+        metrics: COMPARE_METRICS.map(([id, label, type]) => ({
+          id,
+          label,
+          type,
+          values: compared.map((place) => comparisonCell(place, id, type)),
+        })),
+      },
+      provenance: nomadProvenance,
+    });
   });
 
   /* Podcasts: read-only pass-through of the public API. */

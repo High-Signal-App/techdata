@@ -313,7 +313,9 @@ actual fetch dates; episodes revalidate through the live API after hydration.
   lazily merges browser-only PH hits into stable collection groups.
 - `GET /api/collections`, `/api/nomad/places`
   (same query string as the view), `/api/nomad/places/:slug`, and
-  `/api/podcasts/{stats,episodes,episodes/:id,people,people/:slug,claims,claims/:id}`,
+  `/api/nomad/compare?places=slug-a,slug-b[,slug-c]` (the same 22 metrics,
+  source estimates and snapshot provenance as the comparison view).
+- `/api/podcasts/{stats,episodes,episodes/:id,people,people/:slug,claims,claims/:id}`,
   `/api/reddit/catalog` and `/api/reddit/snapshots/:date/:subreddit?v=`.
 - UI: `ConsolePage`, `DataTable`, `FilterBar`/`useUrlFilters`, `SearchPalette`,
   `RecordDetail`, `ExportMenu` from `@saas-maker/*` v0.1.14 (git dependency).
