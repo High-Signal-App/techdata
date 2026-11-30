@@ -206,6 +206,13 @@ The builder verifies the manifest checksum, source count and unique slugs.
 The index stores the source revision and defaults to the browser's alphabetical
 order. The live product query path remains DuckDB-WASM.
 
+When a matching index is bound to the Worker, `GET /api/ph/search` accepts
+`q`, repeated `category` filters, `website=yes|no`, and a page limit up to 50.
+Use the response's `cursor` with the same filters until it is null. A sparse
+filtered page can contain zero rows and still have a continuation cursor.
+`GET /api/ph/product?slug=…` resolves an exact full-catalog slug. Both routes
+return source provenance and are unavailable until the index is bound.
+
 Regenerate the small summary using the pinned WASM dependency (no additional
 production dependency). The script checks the full SHA-256 and both totals,
 uses the same default SQL sort as the browser, and enforces a 150 KiB gzip cap.

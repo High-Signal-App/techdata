@@ -10,6 +10,7 @@ import { nomadProvenance, nomadSummary } from "../adapters/nomad/meta";
 import { type Dataset, explorable, type Place, queryPlaces, readPlacesQuery } from "../adapters/nomad/places";
 import { createPapersAdapter, type PapersAdapter } from "../adapters/papers";
 import { phAdapter } from "../adapters/ph";
+import { createIndexedPhReader, readIndexedPhSearch } from "../adapters/ph/indexed";
 import { createPodcastsAdapter, type PodcastsAdapter, UpstreamError } from "../adapters/podcasts";
 import { createRedditAdapter, type RedditAdapter, UpstreamError as RedditUpstreamError } from "../adapters/reddit";
 import type { CollectionAdapter, CollectionSummary, Provenance, SearchHit } from "../adapters/types";
@@ -25,6 +26,7 @@ export type Env = {
   RESEARCH_PAPERS_BASE?: string;
   FOOD_API_BASE?: string;
   DATA?: R2Bucket;
+  PH_SEARCH_INDEX?: D1Database;
 };
 
 export type AppDeps = {
@@ -34,6 +36,7 @@ export type AppDeps = {
   reddit?: (env: Env) => RedditAdapter;
   papers?: (env: Env) => PapersAdapter;
   food?: (env: Env) => FoodAdapter;
+  phIndex?: (env: Env) => ReturnType<typeof createIndexedPhReader> | null;
   /** Per-adapter search deadline; does not change adapter fetch behaviour. */
   searchTimeoutMs?: number;
 };
@@ -251,6 +254,42 @@ export function createApp(deps: AppDeps) {
   });
 
   app.get("/ph/summary", async (c) => c.json(await phAdapter.summary()));
+
+  const phIndexFor =
+    deps.phIndex ??
+    ((env: Env) => {
+      const database = env?.PH_SEARCH_INDEX;
+      return database
+        ? createIndexedPhReader(
+            async ({ text, params }) =>
+              (
+                await database
+                  .prepare(text)
+                  .bind(...params)
+                  .all()
+              ).results,
+          )
+        : null;
+    });
+
+  app.get("/ph/search", async (c) => {
+    const query = readIndexedPhSearch(new URL(c.req.url).searchParams);
+    if (!query) return c.json({ error: "invalid_query" }, 400);
+    const index = phIndexFor(c.env);
+    if (!index || !(await index.ready())) return c.json({ error: "ph_index_unavailable" }, 503);
+    return c.json(await index.search(query));
+  });
+
+  app.get("/ph/product", async (c) => {
+    const slug = c.req.query("slug");
+    if (!slug?.trim() || slug.length > 200 || slug.includes("\u0000")) {
+      return c.json({ error: "invalid_slug" }, 400);
+    }
+    const index = phIndexFor(c.env);
+    if (!index || !(await index.ready())) return c.json({ error: "ph_index_unavailable" }, 503);
+    const result = await index.record(slug);
+    return result ? c.json(result) : c.json({ error: "not_found" }, 404);
+  });
 
   /* Nomad Atlas: the same query string the places view writes. */
   app.get("/nomad/places", async (c) => {
