@@ -329,6 +329,32 @@ describe("api", () => {
     expect((await get("/api/nomad/places/nowhere")).status).toBe(404);
   });
 
+  it("exports the matching Nomad rows with snapshot provenance in both formats", async () => {
+    const filters = "q=Lisbon&country=Portugal&profile=local&sort=cost";
+    const json = await get(`/api/nomad/export?${filters}&format=json`);
+    expect(json.status).toBe(200);
+    expect(json.body).toMatchObject({
+      data: { format: "json", rowCount: 1 },
+      provenance: { source: "Nomads.com", collectedAt: "2026-09-07" },
+    });
+    const downloadJson = new URL((json.body.data as { downloadUrl: string }).downloadUrl);
+    expect(downloadJson.origin).toBe("https://data.highsignal.app");
+    const full = await app.request(downloadJson.pathname + downloadJson.search);
+    expect(full.headers.get("content-disposition")).toMatch(/^attachment; filename="nomad-atlas-1-places-/);
+    expect(await full.json()).toMatchObject({
+      meta: { source: "Nomads.com", collectedAt: "2026-09-07", profile: "local", filters: `?${filters}` },
+      rows: [{ slug: "lisbon-portugal", country: "Portugal" }],
+    });
+
+    const csv = await app.request(`/api/nomad/export?${filters}&format=csv&download=1`);
+    expect(csv.headers.get("content-type")).toContain("text/csv");
+    const [headers, row] = (await csv.text()).trim().split("\r\n");
+    expect(headers).toContain("source,collected_at,revision");
+    expect(row).toContain("lisbon-portugal");
+    expect(row).toContain("Nomads.com,2026-09-07,nomad-data-adventure 517cbeb");
+    expect((await get("/api/nomad/export?format=html")).status).toBe(400);
+  });
+
   it("compares exactly the browser's Nomad metrics in the requested place order", async () => {
     const { status, body } = await get("/api/nomad/compare?places=lisbon-portugal,chiang-mai-thailand");
     expect(status).toBe(200);
