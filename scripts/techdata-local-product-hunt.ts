@@ -146,6 +146,9 @@ export async function openLocalProductHunt(path: string, identity: CatalogIdenti
     return {
       close,
       exportCatalog,
+      async searchPreview(text: string, limit: number) {
+        return { hits: await query.search(text, limit), provenance };
+      },
       async search(filters: PhFilters, sort: PhSort, page: number) {
         const total = await query.count(filters);
         const rows = (await query.rows(filters, sort, page)).map(preview);

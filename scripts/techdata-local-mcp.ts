@@ -16,6 +16,13 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { type LocalProductHunt, openLocalProductHunt } from "./techdata-local-product-hunt.ts";
+import {
+  mergeLocalProductHuntSearch,
+  withLocalProductHuntSearch,
+  workbenchSearchInput,
+  workbenchSearchLimit,
+  workbenchSearchTool,
+} from "./techdata-local-workbench-search.ts";
 
 const hostedUrl = "https://mcp.highsignal.app/techdata/mcp";
 const requestOptions = { timeout: 10_000 };
@@ -160,7 +167,10 @@ export function buildTechDataLocalMcp(
           }
         } while (cursor);
         const reservedNames = new Set(localTools.map((tool) => tool.name));
-        return { tools: [...tools.filter((tool) => !reservedNames.has(tool.name)), ...localTools] };
+        const forwarded = tools
+          .filter((tool) => !reservedNames.has(tool.name))
+          .map((tool) => (tool.name === workbenchSearchTool ? withLocalProductHuntSearch(tool) : tool));
+        return { tools: [...forwarded, ...localTools] };
       });
     } catch (error) {
       if (!isHostedInterruption(error)) throw error;
@@ -205,6 +215,29 @@ export function buildTechDataLocalMcp(
       }
     }
     try {
+      if (params.name === workbenchSearchTool && params.arguments?.includeProductHunt !== undefined) {
+        const { includeProductHunt, ...input } = params.arguments;
+        if (includeProductHunt === false) {
+          return await withHosted((client) =>
+            client.callTool({ ...params, arguments: input }, CallToolResultSchema, requestOptions),
+          );
+        }
+        const parsed = workbenchSearchInput.safeParse(input);
+        if (includeProductHunt !== true || !parsed.success) {
+          return failure(
+            "Provide a valid query and optional limit without a collection filter to include Product Hunt.",
+          );
+        }
+        const queryHosted = () =>
+          withHosted((client) =>
+            client.callTool(
+              { ...params, arguments: { q: parsed.data.q, limit: workbenchSearchLimit } },
+              CallToolResultSchema,
+              requestOptions,
+            ),
+          );
+        return await mergeLocalProductHuntSearch(parsed.data, queryHosted, getCatalog, signal);
+      }
       return await withHosted((client) => client.callTool(params, CallToolResultSchema, requestOptions));
     } catch (error) {
       if (!isHostedInterruption(error)) throw error;

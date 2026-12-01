@@ -4,13 +4,102 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { ErrorCode, McpError, ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
+import {
+  type CallToolRequest,
+  ErrorCode,
+  McpError,
+  ToolListChangedNotificationSchema,
+} from "@modelcontextprotocol/sdk/types.js";
 import { expect, it, vi } from "vitest";
 import { buildTechDataLocalMcp } from "../scripts/techdata-local-mcp";
 import { openLocalProductHunt } from "../scripts/techdata-local-product-hunt";
 
 const path = fileURLToPath(new URL("./fixtures/ph/sample.parquet", import.meta.url));
 const identity = { name: "techdata-fixture-consumer", version: "1.0.0" };
+
+it("adds local Product Hunt to the existing workbench search only when requested", async () => {
+  const bytes = await readFile(path);
+  const open = vi.fn(() =>
+    openLocalProductHunt(path, {
+      bytes: bytes.length,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+      records: 2_000,
+    }),
+  );
+  open.mockRejectedValueOnce(new Error("missing snapshot"));
+  const published = {
+    ok: true,
+    item: {
+      hits: [{ collection: "nomad", kind: "places", id: "a", title: "A", href: "/nomad/?place=a" }],
+      collections: [
+        { id: "nomad", ok: true, ms: 2, count: 1 },
+        { id: "reddit", ok: false, ms: 3, count: 0, error: "unavailable" },
+      ],
+      provenance: { nomad: { source: "Nomad Atlas" } },
+    },
+  };
+  const callTool = vi.fn(async (_request: CallToolRequest["params"]) => ({
+    structuredContent: published,
+    content: [{ type: "text" as const, text: JSON.stringify(published) }],
+  }));
+  const server = buildTechDataLocalMcp(open, async () => ({
+    listTools: async () => ({
+      tools: [
+        { name: "search_techdata", inputSchema: { type: "object", required: ["q"], additionalProperties: false } },
+      ],
+    }),
+    callTool,
+    close: async () => {},
+    setNotificationHandler: () => {},
+  }));
+  const client = new Client(identity);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    const { tools } = await client.listTools();
+    expect(tools.filter(({ name }) => name === "search_techdata")).toHaveLength(1);
+    expect(tools[0].inputSchema).toMatchObject({
+      required: ["q"],
+      additionalProperties: false,
+      properties: { includeProductHunt: { type: "boolean" } },
+    });
+    const query = (args: Record<string, unknown>) => client.callTool({ name: "search_techdata", arguments: args });
+    expect((await query({ q: "a" })).structuredContent).toEqual(published);
+    expect((await query({ q: "a", collection: "nomad", includeProductHunt: false })).structuredContent).toEqual(
+      published,
+    );
+    expect(callTool.mock.calls.at(-1)?.[0].arguments).toEqual({ q: "a", collection: "nomad" });
+    expect((await query({ q: "a", collection: "nomad", includeProductHunt: true })).isError).toBe(true);
+    expect(callTool).toHaveBeenCalledTimes(2);
+    expect(open).not.toHaveBeenCalled();
+
+    const degraded = await query({ q: "a", includeProductHunt: true });
+    expect(degraded.structuredContent).toMatchObject({
+      item: {
+        hits: published.item.hits,
+        collections: expect.arrayContaining([
+          { id: "ph", ok: false, ms: expect.any(Number), count: 0, error: "pinned_snapshot_unavailable" },
+        ]),
+        provenance: published.item.provenance,
+      },
+    });
+    const merged = await query({ q: "  a  ", includeProductHunt: true, limit: 5 });
+    expect(callTool.mock.calls.at(-1)?.[0].arguments).toEqual({ q: "a", limit: 20 });
+    const data = merged.structuredContent?.item as typeof published.item;
+    expect(data.hits).toHaveLength(5);
+    expect(data.hits[0]).toEqual(published.item.hits[0]);
+    expect(
+      data.hits.slice(1).every(({ collection, href }) => collection === "ph" && href.startsWith("/ph/?product=")),
+    ).toBe(true);
+    expect(data.collections).toContainEqual({ id: "ph", ok: true, ms: expect.any(Number), count: 4 });
+    expect(data.collections).toContainEqual(published.item.collections[1]);
+    expect(data.provenance).toMatchObject({ ph: { revision: "catalog-state-2026-10-10" } });
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
 
 it("preserves hosted tools and searches the source snapshot locally", async () => {
   const bytes = await readFile(path);

@@ -413,4 +413,6 @@ node scripts/techdata-local-mcp.ts --parquet /absolute/path/producthunt-full.par
 
 Pass paths relative to a TechData working directory or use absolute paths for the command and script. The launcher opens the snapshot on the first local catalog request and checks its size, SHA-256, and record count. Queries for the full catalog run locally. Calls to the other tools continue to use TechData's hosted MCP.
 
+Set `includeProductHunt: true` on `search_techdata` without a collection filter to include results from the pinned local snapshot. The existing search tool merges and ranks both sources, returns each collection's status, and reports the snapshot's revision separately.
+
 `export_full_product_hunt_catalog` applies the same filters and sort as search and writes all matching rows into a private temporary directory on the machine running the MCP. It returns the absolute path, record count, size, and provenance. An unfiltered export includes the complete snapshot. Copy the file to a durable location if you need to keep it.
