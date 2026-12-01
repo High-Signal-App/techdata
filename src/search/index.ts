@@ -1,6 +1,7 @@
 /** A thin index over adapter hits, never a shared record schema. */
+
+import { fold } from "../adapters/nomad/model.js";
 import type { Provenance, SearchHit } from "../adapters/types";
-import { fold } from "../lib/nomad-search";
 
 export type { SearchHit };
 export { fold };
