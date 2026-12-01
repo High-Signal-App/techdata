@@ -1,8 +1,21 @@
 import { createHash } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { mkdtemp, readFile, rename, rmdir, stat, unlink } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { PH_DATA_URL, PH_META } from "../src/adapters/ph/meta.ts";
-import { createPhQuery, type PhFilters, type PhSort, type Product } from "../src/adapters/ph/query.ts";
+import {
+  createPhQuery,
+  type PhFilters,
+  type PhSort,
+  type Product,
+  phExportHeader,
+  readProduct,
+  rowsSql,
+} from "../src/adapters/ph/query.ts";
 import { PUBLIC_ORIGIN } from "../src/lib/site.ts";
 import { EXPORT_SHA256 } from "./ph-summary.mjs";
 
@@ -80,8 +93,59 @@ export async function openLocalProductHunt(path: string, identity: CatalogIdenti
     if ((await query.count()) !== identity.records) throw new Error("Product Hunt catalog record count mismatch.");
 
     const provenance = { ...query.provenance, viaUrl: new URL(PH_DATA_URL, PUBLIC_ORIGIN).href };
+
+    async function exportCatalog(filters: PhFilters, sort: PhSort, signal: AbortSignal) {
+      signal.throwIfAborted();
+      const header = phExportHeader(provenance, filters);
+      const directory = await mkdtemp(join(tmpdir(), "techdata-ph-export-"));
+      const file = join(directory, "producthunt.json");
+      const partial = `${file}.partial`;
+      let count = 0;
+      let published = false;
+
+      function* chunks() {
+        yield `${JSON.stringify(header).slice(0, -1)},"rows":[`;
+        const { text, params } = rowsSql(filters, sort);
+        // Keep the streaming cursor separate from interactive search and lookup.
+        const exportConnection = db.connect();
+        try {
+          const statement = exportConnection.prepare(text);
+          try {
+            for (const batch of statement.send(...params)) {
+              signal.throwIfAborted();
+              const rows = Array.from(batch, (row) => JSON.stringify(readProduct(row.toJSON())));
+              if (!rows.length) continue;
+              const separator = count ? "," : "";
+              yield `${separator}${rows.join(",")}`;
+              count += rows.length;
+            }
+          } finally {
+            statement.close();
+          }
+        } finally {
+          exportConnection.close();
+        }
+        yield "]}\n";
+      }
+
+      try {
+        const output = createWriteStream(partial, { flags: "wx", mode: 0o600 });
+        await pipeline(Readable.from(chunks(), { objectMode: false }), output, { signal });
+        signal.throwIfAborted();
+        await rename(partial, file);
+        published = true;
+        return { path: file, count, bytes: output.bytesWritten, provenance };
+      } finally {
+        if (!published) {
+          await unlink(partial).catch(() => {});
+          await rmdir(directory).catch(() => {});
+        }
+      }
+    }
+
     return {
       close,
+      exportCatalog,
       async search(filters: PhFilters, sort: PhSort, page: number) {
         const total = await query.count(filters);
         const rows = (await query.rows(filters, sort, page)).map(preview);

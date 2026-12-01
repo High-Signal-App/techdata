@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, rmdir, stat, unlink } from "node:fs/promises";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -47,6 +48,7 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
       "list_techdata_collections",
       "search_full_product_hunt_catalog",
       "get_full_product_hunt_product",
+      "export_full_product_hunt_catalog",
     ]);
     expect(open).not.toHaveBeenCalled();
     expect(client.getServerCapabilities()?.tools?.listChanged).toBe(true);
@@ -100,6 +102,13 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
       arguments: { slug: "no-such-techdata-fixture-slug" },
     });
     expect(missing.isError).toBe(true);
+    const invalidExport = await client.callTool({
+      name: "export_full_product_hunt_catalog",
+      arguments: { path: "/arbitrary/output.json" },
+    });
+    expect(invalidExport.isError).toBe(true);
+    await expectCatalogExport(client, { hasWebsite: true }, data.total, data.rows[0].slug);
+    await expectCatalogExport(client, { q: "no-such-techdata-fixture-slug" }, 0);
     expect(open).toHaveBeenCalledTimes(2);
     expect(upstream.callTool).toHaveBeenCalledOnce();
   } finally {
@@ -107,6 +116,30 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
     await server.close();
   }
 }, 30_000);
+
+async function expectCatalogExport(client: Client, args: Record<string, unknown>, count: number, firstSlug?: string) {
+  const result = await client.callTool({ name: "export_full_product_hunt_catalog", arguments: args });
+  expect(result.isError).not.toBe(true);
+  const artifact = result.structuredContent as { path: string; count: number; bytes: number };
+  try {
+    expect(artifact.count).toBe(count);
+    const body = await readFile(artifact.path);
+    expect(body.byteLength).toBe(artifact.bytes);
+    expect((await stat(artifact.path)).mode & 0o777).toBe(0o600);
+    expect((await stat(dirname(artifact.path))).mode & 0o777).toBe(0o700);
+    const payload = JSON.parse(body.toString("utf8"));
+    expect(payload.rows).toHaveLength(count);
+    expect(payload.rows[0]?.slug).toBe(firstSlug);
+    expect(payload.provenance.revision).toBe("catalog-state-2026-10-10");
+    expect(payload.attribution).toContain("Product Hunt");
+    if (args.hasWebsite) {
+      expect(payload.rows.every((row: { website_url: string }) => Boolean(row.website_url))).toBe(true);
+    }
+  } finally {
+    await unlink(artifact.path);
+    await rmdir(dirname(artifact.path));
+  }
+}
 
 it("rejects a snapshot with the wrong checksum before opening DuckDB", async () => {
   const bytes = await readFile(path);
@@ -170,6 +203,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
       "search_techdata",
       "search_full_product_hunt_catalog",
       "get_full_product_hunt_product",
+      "export_full_product_hunt_catalog",
     ]);
     expect(recovered.listTools).toHaveBeenNthCalledWith(2, { cursor: "page-two" }, { timeout: 10_000 });
     await expect(client.callTool({ name: "search_techdata", arguments: {} })).rejects.toMatchObject({
@@ -184,6 +218,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
     expect(localOnly.tools.map(({ name }) => name)).toEqual([
       "search_full_product_hunt_catalog",
       "get_full_product_hunt_product",
+      "export_full_product_hunt_catalog",
     ]);
     expect(connect).toHaveBeenCalledTimes(3);
     expect(malformed.listTools).toHaveBeenCalledTimes(2);
