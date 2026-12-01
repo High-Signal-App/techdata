@@ -8,7 +8,9 @@ import {
   CallToolRequestSchema,
   type CallToolResult,
   CallToolResultSchema,
+  ErrorCode,
   ListToolsRequestSchema,
+  McpError,
   type Tool,
   ToolListChangedNotificationSchema,
 } from "@modelcontextprotocol/sdk/types.js";
@@ -57,7 +59,7 @@ function failure(message: string): CallToolResult {
   return { isError: true, content: [{ type: "text", text: message }] };
 }
 
-type HostedTools = Pick<Client, "listTools" | "callTool" | "close" | "setNotificationHandler">;
+type HostedTools = Pick<Client, "listTools" | "callTool" | "close" | "onclose" | "setNotificationHandler">;
 async function connectHosted(): Promise<HostedTools> {
   const client = new Client(identity);
   const transport = new StreamableHTTPClientTransport(new URL(hostedUrl), { requestInit: { redirect: "error" } });
@@ -68,6 +70,12 @@ async function connectHosted(): Promise<HostedTools> {
     await client.close().catch(() => {});
     throw error;
   }
+}
+
+function isHostedInterruption(error: unknown) {
+  return (
+    !(error instanceof McpError) || error.code === ErrorCode.ConnectionClosed || error.code === ErrorCode.RequestTimeout
+  );
 }
 
 export function buildTechDataLocalMcp(
@@ -91,36 +99,56 @@ export function buildTechDataLocalMcp(
     return catalog;
   };
   const getHosted = () => {
-    hosted ??= connect()
+    if (hosted) return hosted;
+    const pending: Promise<HostedTools> = connect()
       .then((client) => {
+        client.onclose = () => {
+          if (hosted === pending) hosted = undefined;
+        };
         client.setNotificationHandler(ToolListChangedNotificationSchema, () => server.sendToolListChanged());
         return client;
       })
       .catch((error) => {
-        hosted = undefined;
+        if (hosted === pending) hosted = undefined;
         throw error;
       });
-    return hosted;
+    hosted = pending;
+    return pending;
   };
+
+  async function withHosted<T>(operation: (client: HostedTools) => Promise<T>): Promise<T> {
+    const pending = getHosted();
+    try {
+      return await operation(await pending);
+    } catch (error) {
+      if (isHostedInterruption(error) && hosted === pending) {
+        hosted = undefined;
+        void pending.then((client) => client.close()).catch(() => {});
+      }
+      throw error;
+    }
+  }
 
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     try {
-      const client = await getHosted();
-      const tools: Tool[] = [];
-      const cursors = new Set<string>();
-      let cursor: string | undefined;
-      do {
-        const listing = await client.listTools(cursor ? { cursor } : undefined, requestOptions);
-        tools.push(...listing.tools);
-        cursor = listing.nextCursor;
-        if (cursor) {
-          if (cursors.has(cursor)) throw new Error("Repeated hosted tools cursor.");
-          cursors.add(cursor);
-        }
-      } while (cursor);
-      const reservedNames = new Set(localTools.map((tool) => tool.name));
-      return { tools: [...tools.filter((tool) => !reservedNames.has(tool.name)), ...localTools] };
-    } catch {
+      return await withHosted(async (client) => {
+        const tools: Tool[] = [];
+        const cursors = new Set<string>();
+        let cursor: string | undefined;
+        do {
+          const listing = await client.listTools(cursor ? { cursor } : undefined, requestOptions);
+          tools.push(...listing.tools);
+          cursor = listing.nextCursor;
+          if (cursor) {
+            if (cursors.has(cursor)) throw new Error("Repeated hosted tools cursor.");
+            cursors.add(cursor);
+          }
+        } while (cursor);
+        const reservedNames = new Set(localTools.map((tool) => tool.name));
+        return { tools: [...tools.filter((tool) => !reservedNames.has(tool.name)), ...localTools] };
+      });
+    } catch (error) {
+      if (!isHostedInterruption(error)) throw error;
       console.error("TechData's hosted tool list could not be loaded.");
       return { tools: localTools };
     }
@@ -158,8 +186,9 @@ export function buildTechDataLocalMcp(
       }
     }
     try {
-      return await (await getHosted()).callTool(params, CallToolResultSchema, requestOptions);
-    } catch {
+      return await withHosted((client) => client.callTool(params, CallToolResultSchema, requestOptions));
+    } catch (error) {
+      if (!isHostedInterruption(error)) throw error;
       return failure("The hosted TechData tool could not complete this request.");
     }
   });
