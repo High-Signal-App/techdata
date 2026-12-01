@@ -228,14 +228,19 @@ export function buildTechDataLocalMcp(
             "Provide a valid query and optional limit without a collection filter to include Product Hunt.",
           );
         }
-        const queryHosted = () =>
-          withHosted((client) =>
+        const queryHosted = async () => {
+          const response = await withHosted((client) =>
             client.callTool(
               { ...params, arguments: { q: parsed.data.q, limit: workbenchSearchLimit } },
               CallToolResultSchema,
               requestOptions,
             ),
           );
+          const result = CallToolResultSchema.safeParse(response);
+          return result.success
+            ? result.data
+            : failure("The hosted TechData search did not return a completed result.");
+        };
         return await mergeLocalProductHuntSearch(parsed.data, queryHosted, getCatalog, signal);
       }
       return await withHosted((client) => client.callTool(params, CallToolResultSchema, requestOptions));

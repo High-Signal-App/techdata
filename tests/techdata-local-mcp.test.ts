@@ -86,7 +86,7 @@ it("adds local Product Hunt to the existing workbench search only when requested
     });
     const merged = await query({ q: "  a  ", includeProductHunt: true, limit: 5 });
     expect(callTool.mock.calls.at(-1)?.[0].arguments).toEqual({ q: "a", limit: 20 });
-    const data = merged.structuredContent?.item as typeof published.item;
+    const data = (merged.structuredContent as typeof published).item;
     expect(data.hits).toHaveLength(5);
     expect(data.hits[0]).toEqual(published.item.hits[0]);
     expect(
