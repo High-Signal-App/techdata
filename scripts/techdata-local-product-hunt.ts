@@ -52,14 +52,19 @@ export async function openLocalProductHunt(path: string, identity: CatalogIdenti
     new duckdb.VoidLogger(),
     duckdb.NODE_RUNTIME,
   );
-  await db.instantiate();
-  db.registerFileBuffer("ph.parquet", bytes);
-  const conn = db.connect();
+  let connection: ReturnType<typeof db.connect> | undefined;
   const close = () => {
-    conn.close();
-    db.reset();
+    try {
+      connection?.close();
+    } finally {
+      db.reset();
+    }
   };
   try {
+    await db.instantiate();
+    db.registerFileBuffer("ph.parquet", bytes);
+    const conn = db.connect();
+    connection = conn;
     conn.query("CREATE VIEW ph_products AS SELECT * FROM read_parquet('ph.parquet')");
     const query = createPhQuery(async ({ text, params }) => {
       const statement = conn.prepare(text);
@@ -95,7 +100,11 @@ export async function openLocalProductHunt(path: string, identity: CatalogIdenti
       },
     };
   } catch (error) {
-    close();
+    try {
+      close();
+    } catch {
+      // Keep the initialization failure even if an uninitialized binding cannot reset.
+    }
     throw error;
   }
 }
