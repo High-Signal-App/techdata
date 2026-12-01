@@ -1,5 +1,5 @@
 import type { SearchHit } from "../types";
-import { PH_DATA_URL, PH_META, phProvenance } from "./meta";
+import { PH_DATA_URL, PH_META, phProvenance } from "./meta.ts";
 
 export type Product = {
   slug: string;

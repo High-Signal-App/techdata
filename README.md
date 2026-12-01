@@ -400,3 +400,15 @@ Content-Type metadata and adds `nosniff`; keep upload metadata correct.
 1. Qualify the custom domain's HTTPS, indexing and collection links in issue #24.
 2. DuckDB-WASM vs D1 benchmark.
 3. Parity sign-off per collection, then decide the public sites' fate.
+
+## Full Product Hunt catalog in Codex
+
+TechData's project MCP can use the full Product Hunt file locally while forwarding the existing hosted tools. The local search and exact-slug lookup use the same prepared queries and source-provenance fields as the browser workbench.
+
+Install the repository's development dependencies. Download the published `catalog-state-2026-10-10` Parquet file from the TechData data route, then use Node.js 22.18 or newer as the project MCP command:
+
+```text
+node scripts/techdata-local-mcp.ts --parquet /absolute/path/producthunt-full.parquet
+```
+
+Pass paths relative to a TechData working directory or use absolute paths for the command and script. The launcher opens the snapshot on the first local catalog request and checks its size, SHA-256, and record count. Queries for the full catalog run locally. Calls to the other tools continue to use TechData's hosted MCP.

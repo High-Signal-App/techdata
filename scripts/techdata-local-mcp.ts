@@ -1,0 +1,213 @@
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import {
+  CallToolRequestSchema,
+  type CallToolResult,
+  CallToolResultSchema,
+  ErrorCode,
+  ListToolsRequestSchema,
+  McpError,
+  type Tool,
+  ToolListChangedNotificationSchema,
+} from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import { type LocalProductHunt, openLocalProductHunt } from "./techdata-local-product-hunt.ts";
+
+const hostedUrl = "https://mcp.highsignal.app/techdata/mcp";
+const requestOptions = { timeout: 10_000 };
+const identity = { name: "techdata", version: "1.0.0" };
+const searchTool = "search_full_product_hunt_catalog";
+const recordTool = "get_full_product_hunt_product";
+
+const search = z.strictObject({
+  q: z.string().trim().max(120).optional(),
+  categories: z.array(z.string().trim().min(1).max(100)).max(10).optional(),
+  hasWebsite: z.boolean().optional(),
+  sort: z.enum(["name", "tagline", "categories", "website_url"]).default("name"),
+  descending: z.boolean().default(false),
+  page: z.number().int().min(1).max(12_000).default(1),
+});
+const record = z.strictObject({ slug: z.string().trim().min(1).max(256) });
+const annotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: false };
+
+const localTools: Tool[] = [
+  {
+    name: searchTool,
+    description:
+      "Search the complete published Product Hunt snapshot using the same filters and ordering as the TechData workbench. Results come in pages of 50 and include provenance.",
+    inputSchema: z.toJSONSchema(search, { io: "input" }) as Tool["inputSchema"],
+    annotations,
+  },
+  {
+    name: recordTool,
+    description:
+      "Look up one exact Product Hunt slug in the complete published TechData snapshot. Use a slug returned by search_full_product_hunt_catalog.",
+    inputSchema: z.toJSONSchema(record, { io: "input" }) as Tool["inputSchema"],
+    annotations,
+  },
+];
+
+function result(data: Record<string, unknown>): CallToolResult {
+  return { structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] };
+}
+
+function failure(message: string): CallToolResult {
+  return { isError: true, content: [{ type: "text", text: message }] };
+}
+
+type HostedTools = Pick<Client, "listTools" | "callTool" | "close" | "onclose" | "setNotificationHandler">;
+async function connectHosted(): Promise<HostedTools> {
+  const client = new Client(identity);
+  const transport = new StreamableHTTPClientTransport(new URL(hostedUrl), { requestInit: { redirect: "error" } });
+  try {
+    await client.connect(transport, requestOptions);
+    return client;
+  } catch (error) {
+    await client.close().catch(() => {});
+    throw error;
+  }
+}
+
+function isHostedInterruption(error: unknown) {
+  return (
+    !(error instanceof McpError) || error.code === ErrorCode.ConnectionClosed || error.code === ErrorCode.RequestTimeout
+  );
+}
+
+export function buildTechDataLocalMcp(
+  openCatalog: () => Promise<LocalProductHunt>,
+  connect: () => Promise<HostedTools> = connectHosted,
+) {
+  const app = new McpServer(identity, {
+    capabilities: { tools: { listChanged: true } },
+    instructions:
+      "Read TechData's public collections, using source provenance and recorded dates to describe findings. Preserve the reported nutrition basis and verification status, and treat recipe nutrition as the publisher's estimate for the specified serving. Use the local Product Hunt tools to search the pinned public snapshot.",
+  });
+  // Forward the hosted tool schemas without re-declaring their inputs.
+  const { server } = app;
+  let catalog: Promise<LocalProductHunt> | undefined;
+  let hosted: Promise<HostedTools> | undefined;
+  const getCatalog = () => {
+    catalog ??= openCatalog().catch((error) => {
+      catalog = undefined;
+      throw error;
+    });
+    return catalog;
+  };
+  const getHosted = () => {
+    if (hosted) return hosted;
+    const pending: Promise<HostedTools> = connect()
+      .then((client) => {
+        client.onclose = () => {
+          if (hosted === pending) hosted = undefined;
+        };
+        client.setNotificationHandler(ToolListChangedNotificationSchema, () => server.sendToolListChanged());
+        return client;
+      })
+      .catch((error) => {
+        if (hosted === pending) hosted = undefined;
+        throw error;
+      });
+    hosted = pending;
+    return pending;
+  };
+
+  async function withHosted<T>(operation: (client: HostedTools) => Promise<T>): Promise<T> {
+    const pending = getHosted();
+    try {
+      return await operation(await pending);
+    } catch (error) {
+      if (isHostedInterruption(error) && hosted === pending) {
+        hosted = undefined;
+        void pending.then((client) => client.close()).catch(() => {});
+      }
+      throw error;
+    }
+  }
+
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    try {
+      return await withHosted(async (client) => {
+        const tools: Tool[] = [];
+        const cursors = new Set<string>();
+        let cursor: string | undefined;
+        do {
+          const listing = await client.listTools(cursor ? { cursor } : undefined, requestOptions);
+          tools.push(...listing.tools);
+          cursor = listing.nextCursor;
+          if (cursor) {
+            if (cursors.has(cursor)) throw new Error("Repeated hosted tools cursor.");
+            cursors.add(cursor);
+          }
+        } while (cursor);
+        const reservedNames = new Set(localTools.map((tool) => tool.name));
+        return { tools: [...tools.filter((tool) => !reservedNames.has(tool.name)), ...localTools] };
+      });
+    } catch (error) {
+      if (!isHostedInterruption(error)) throw error;
+      console.error("TechData's hosted tool list could not be loaded.");
+      return { tools: localTools };
+    }
+  });
+
+  server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+    if (params.name === searchTool) {
+      const input = search.safeParse(params.arguments ?? {});
+      if (!input.success) return failure("Provide valid Product Hunt filters and a page between 1 and 12000.");
+      try {
+        const { q, categories, hasWebsite, sort, descending, page } = input.data;
+        return result(
+          await (await getCatalog()).search(
+            { q, categories, website: hasWebsite === undefined ? undefined : [hasWebsite ? "yes" : "no"] },
+            { id: sort, desc: descending },
+            page - 1,
+          ),
+        );
+      } catch {
+        return failure(
+          "The local Product Hunt catalog is unavailable. Check the pinned Parquet file in the TechData setup.",
+        );
+      }
+    }
+    if (params.name === recordTool) {
+      const input = record.safeParse(params.arguments ?? {});
+      if (!input.success) return failure("Provide one exact Product Hunt slug.");
+      try {
+        const value = await (await getCatalog()).get(input.data.slug);
+        return value.product ? result(value) : failure("Product Hunt slug not found in the pinned catalog.");
+      } catch {
+        return failure(
+          "The local Product Hunt catalog is unavailable. Check the pinned Parquet file in the TechData setup.",
+        );
+      }
+    }
+    try {
+      return await withHosted((client) => client.callTool(params, CallToolResultSchema, requestOptions));
+    } catch (error) {
+      if (!isHostedInterruption(error)) throw error;
+      return failure("The hosted TechData tool could not complete this request.");
+    }
+  });
+
+  server.onclose = () => {
+    void catalog?.then((data) => data.close()).catch(() => {});
+    void hosted?.then((client) => client.close()).catch(() => {});
+  };
+  return app;
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  try {
+    const { values } = parseArgs({ options: { parquet: { type: "string" } } });
+    const path = values.parquet;
+    if (!path) throw new Error("No verified Product Hunt snapshot path.");
+    await buildTechDataLocalMcp(() => openLocalProductHunt(path)).connect(new StdioServerTransport());
+  } catch {
+    console.error("Pass the pinned Product Hunt snapshot path with --parquet.");
+    process.exitCode = 1;
+  }
+}
