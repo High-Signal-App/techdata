@@ -4,6 +4,7 @@
  */
 import { createAppHealthClient } from "@saas-maker/app-health";
 import { honoMiddleware } from "@saas-maker/app-health/hono";
+import { toCSV, toJSON } from "@saas-maker/ui/lib/export";
 import { Hono } from "hono";
 import { createFoodAdapter, type FoodAdapter, FoodUpstreamError } from "../adapters/food";
 import { nomadProvenance, nomadSummary } from "../adapters/nomad/meta";
@@ -12,6 +13,7 @@ import {
   comparisonCell,
   type Dataset,
   explorable,
+  exportColumns,
   type Place,
   queryPlaces,
   readPlacesQuery,
@@ -346,6 +348,53 @@ export function createApp(deps: AppDeps) {
       offset,
       provenance: nomadProvenance,
     });
+  });
+
+  app.get("/nomad/export", async (c) => {
+    const format = c.req.query("format") ?? "csv";
+    if (format !== "csv" && format !== "json") {
+      return c.json({ error: "invalid_export_format" }, 400);
+    }
+
+    const filters = new URL(c.req.url).searchParams;
+    filters.delete("format");
+    filters.delete("download");
+    const query = readPlacesQuery(filters);
+    const rows = queryPlaces(await places(), query);
+    if (c.req.query("download") !== "1") {
+      const download = new URL("/api/nomad/export", PUBLIC_ORIGIN);
+      download.search = filters.toString();
+      download.searchParams.set("format", format);
+      download.searchParams.set("download", "1");
+      return c.json({
+        data: { format, rowCount: rows.length, downloadUrl: download.href },
+        provenance: nomadProvenance,
+      });
+    }
+
+    const filename = `nomad-atlas-${rows.length}-places-${new Date().toISOString().slice(0, 10)}.${format}`;
+    c.header("Content-Disposition", `attachment; filename="${filename}"`);
+    if (format === "json") {
+      c.header("Content-Type", "application/json; charset=utf-8");
+      return c.body(
+        toJSON(rows, exportColumns, {
+          collection: "nomad",
+          ...nomadProvenance,
+          profile: query.profile,
+          filters: filters.size ? `?${filters.toString()}` : null,
+        }),
+      );
+    }
+
+    c.header("Content-Type", "text/csv; charset=utf-8");
+    return c.body(
+      toCSV(rows, [
+        ...exportColumns,
+        { id: "source", value: () => nomadProvenance.source },
+        { id: "collected_at", value: () => nomadProvenance.collectedAt },
+        { id: "revision", value: () => nomadProvenance.revision },
+      ]),
+    );
   });
 
   app.get("/nomad/places/:slug", async (c) => {
