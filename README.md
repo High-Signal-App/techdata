@@ -403,7 +403,7 @@ Content-Type metadata and adds `nosniff`; keep upload metadata correct.
 
 ## Full Product Hunt catalog in Codex
 
-TechData's project MCP can use the full Product Hunt file locally while forwarding the existing hosted tools. The local search and exact-slug lookup use the same prepared queries and source-provenance fields as the browser workbench.
+TechData's project MCP can use the full Product Hunt file locally while forwarding the existing hosted tools. Local search, exact-slug lookup, and JSON export use the same prepared queries and source-provenance fields as the browser workbench.
 
 Install the repository's development dependencies. Download the published `catalog-state-2026-10-10` Parquet file from the TechData data route, then use Node.js 22.18 or newer as the project MCP command:
 
@@ -412,3 +412,5 @@ node scripts/techdata-local-mcp.ts --parquet /absolute/path/producthunt-full.par
 ```
 
 Pass paths relative to a TechData working directory or use absolute paths for the command and script. The launcher opens the snapshot on the first local catalog request and checks its size, SHA-256, and record count. Queries for the full catalog run locally. Calls to the other tools continue to use TechData's hosted MCP.
+
+`export_full_product_hunt_catalog` applies the same filters and sort as search and writes all matching rows into a private temporary directory on the machine running the MCP. It returns the absolute path, record count, size, and provenance. An unfiltered export includes the complete snapshot. Copy the file to a durable location if you need to keep it.

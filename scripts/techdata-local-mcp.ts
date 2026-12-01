@@ -22,15 +22,16 @@ const requestOptions = { timeout: 10_000 };
 const identity = { name: "techdata", version: "1.0.0" };
 const searchTool = "search_full_product_hunt_catalog";
 const recordTool = "get_full_product_hunt_product";
+const exportTool = "export_full_product_hunt_catalog";
 
-const search = z.strictObject({
+const filters = z.strictObject({
   q: z.string().trim().max(120).optional(),
   categories: z.array(z.string().trim().min(1).max(100)).max(10).optional(),
   hasWebsite: z.boolean().optional(),
   sort: z.enum(["name", "tagline", "categories", "website_url"]).default("name"),
   descending: z.boolean().default(false),
-  page: z.number().int().min(1).max(12_000).default(1),
 });
+const search = filters.extend({ page: z.number().int().min(1).max(12_000).default(1) });
 const record = z.strictObject({ slug: z.string().trim().min(1).max(256) });
 const annotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: false };
 
@@ -49,7 +50,21 @@ const localTools: Tool[] = [
     inputSchema: z.toJSONSchema(record, { io: "input" }) as Tool["inputSchema"],
     annotations,
   },
+  {
+    name: exportTool,
+    description:
+      "Write every matching public Product Hunt row with source attribution to a new local JSON file. Returns its local path, record count and size. The export uses the same filters and ordering as the TechData workbench.",
+    inputSchema: z.toJSONSchema(filters, { io: "input" }) as Tool["inputSchema"],
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
 ];
+
+function productHuntQuery({ q, categories, hasWebsite, sort, descending }: z.output<typeof filters>) {
+  return {
+    filters: { q, categories, website: hasWebsite === undefined ? undefined : [hasWebsite ? "yes" : "no"] },
+    sort: { id: sort, desc: descending },
+  };
+}
 
 function result(data: Record<string, unknown>): CallToolResult {
   return { structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] };
@@ -154,19 +169,13 @@ export function buildTechDataLocalMcp(
     }
   });
 
-  server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+  server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
     if (params.name === searchTool) {
       const input = search.safeParse(params.arguments ?? {});
       if (!input.success) return failure("Provide valid Product Hunt filters and a page between 1 and 12000.");
       try {
-        const { q, categories, hasWebsite, sort, descending, page } = input.data;
-        return result(
-          await (await getCatalog()).search(
-            { q, categories, website: hasWebsite === undefined ? undefined : [hasWebsite ? "yes" : "no"] },
-            { id: sort, desc: descending },
-            page - 1,
-          ),
-        );
+        const query = productHuntQuery(input.data);
+        return result(await (await getCatalog()).search(query.filters, query.sort, input.data.page - 1));
       } catch {
         return failure(
           "The local Product Hunt catalog is unavailable. Check the pinned Parquet file in the TechData setup.",
@@ -183,6 +192,16 @@ export function buildTechDataLocalMcp(
         return failure(
           "The local Product Hunt catalog is unavailable. Check the pinned Parquet file in the TechData setup.",
         );
+      }
+    }
+    if (params.name === exportTool) {
+      const input = filters.safeParse(params.arguments ?? {});
+      if (!input.success) return failure("Provide valid Product Hunt filters and ordering.");
+      const query = productHuntQuery(input.data);
+      try {
+        return result(await (await getCatalog()).exportCatalog(query.filters, query.sort, signal));
+      } catch {
+        return failure("The Product Hunt export could not be completed on this machine.");
       }
     }
     try {

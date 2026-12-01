@@ -69,14 +69,26 @@ export const recordSql = (slug: string): Sql => ({
   params: [slug],
 });
 export type Execute = (sql: Sql) => Promise<Record<string, unknown>[]>;
-const products = (rows: Record<string, unknown>[]): Product[] =>
-  rows.map((r) => ({ ...r, categories: r.categories ? Array.from(r.categories as Iterable<string>) : [] }) as Product);
+export function readProduct(row: Record<string, unknown>): Product {
+  return { ...row, categories: row.categories ? Array.from(row.categories as Iterable<string>) : [] } as Product;
+}
+
+export function phExportHeader(provenance: ReturnType<typeof phProvenance>, filters: PhFilters) {
+  return {
+    source: provenance.source,
+    collectedAt: provenance.collectedAt,
+    provenance,
+    exportedAt: PH_META.exportedAt,
+    attribution: PH_META.attribution,
+    filters,
+  };
+}
 
 /** Shared by the browser engine and fixture-backed Node WASM tests. */
 export function createPhQuery(execute: Execute, fetchedAt: string) {
   const provenance = phProvenance(fetchedAt);
   const rows = async (filters: PhFilters, sort?: PhSort, page?: number) =>
-    products(await execute(rowsSql(filters, sort, page)));
+    (await execute(rowsSql(filters, sort, page))).map(readProduct);
   return {
     provenance,
     rows,
@@ -94,16 +106,12 @@ export function createPhQuery(execute: Execute, fetchedAt: string) {
       return options;
     },
     async record(slug: string) {
-      return products(await execute(recordSql(slug)))[0] ?? null;
+      const row = (await execute(recordSql(slug)))[0];
+      return row ? readProduct(row) : null;
     },
     async export(filters: PhFilters, sort?: PhSort) {
       return {
-        source: provenance.source,
-        collectedAt: provenance.collectedAt,
-        provenance,
-        exportedAt: PH_META.exportedAt,
-        attribution: PH_META.attribution,
-        filters,
+        ...phExportHeader(provenance, filters),
         rows: await rows(filters, sort),
       };
     },
