@@ -18,6 +18,7 @@ describe("TechData App Health browser logs", () => {
       (item, id, label) => sendResearchLog(item, id, label),
       traceId,
     );
+    trace.record({ type: "preview_ready" });
     trace.record({
       type: "search_result",
       queryPresent: true,
@@ -38,6 +39,12 @@ describe("TechData App Health browser logs", () => {
         },
     );
     expect(batches).toHaveLength(3);
+    expect(trace.getSnapshot().events.map((event) => event.type)).toEqual([
+      "preview_ready",
+      "search_result",
+      "detail_inspected",
+      "export_prepared",
+    ]);
     expect(batches.map((batch) => batch.logs[0]?.props.trace_id)).toEqual([traceId, traceId, traceId]);
     expect(batches.map((batch) => batch.logs[0]?.event)).toEqual([
       "research.search_result",
@@ -78,7 +85,7 @@ describe("TechData App Health browser logs", () => {
   it("fails open when App Health cannot be reached", () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
     expect(() =>
-      sendResearchLog({ type: "preview_ready", occurredAt: "2026-10-24T12:00:00.000Z" }, traceId, "test"),
+      sendResearchLog({ type: "detail_inspected", occurredAt: "2026-10-24T12:00:00.000Z" }, traceId, "test"),
     ).not.toThrow();
   });
 });

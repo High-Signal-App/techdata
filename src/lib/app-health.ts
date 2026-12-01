@@ -6,6 +6,8 @@ const client = createPingWeb({ publicKey: APP_HEALTH_PUBLIC_KEY, environment: "p
 
 /** Send only content-free research outcomes. The random trace id lives in page memory only. */
 export function sendResearchLog(event: ResearchEvent, traceId: string, trafficLabel: ResearchTrafficLabel): void {
+  if (event.type === "preview_ready") return;
+
   const props: Record<string, string | number | boolean> = {
     workflow: "producthunt_catalog",
     traffic_label: trafficLabel,
