@@ -197,7 +197,8 @@ describe("reddit API", () => {
     const list = await app.request(`/api/reddit/communities?${filters}&limit=1`);
     expect(list.status).toBe(200);
     expect(list.headers.get("cache-control")).toBe("no-store");
-    expect(await list.json()).toMatchObject({
+    const listing = (await list.json()) as { rows: unknown[] };
+    expect(listing).toMatchObject({
       availability: "current",
       total: 1,
       rows: [
@@ -211,8 +212,9 @@ describe("reddit API", () => {
       ],
       provenance: { via: "public Snapshot API" },
     });
+    expect(listing.rows[0]).not.toHaveProperty("source");
     const preparation = await app.request(`/api/reddit/communities/export?${filters}&format=json`);
-    const { data } = await preparation.json();
+    const { data } = (await preparation.json()) as { data: { downloadUrl: string } };
     expect(data).toMatchObject({ format: "json", rowCount: 1, availability: "current" });
     const link = new URL(data.downloadUrl);
     expect(link.origin).toBe("https://data.highsignal.app");
