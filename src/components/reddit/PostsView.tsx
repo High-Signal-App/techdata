@@ -12,20 +12,11 @@ import { RecordDetailSkeleton } from "@saas-maker/ui/blocks/skeletons";
 import type { DataColumn, DataTableView } from "@saas-maker/ui/components/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@saas-maker/ui/components/select";
 import { SkeletonText } from "@saas-maker/ui/components/skeleton";
-import type { ExportColumn } from "@saas-maker/ui/lib/export";
-import {
-  type FilterDef,
-  type FilterState,
-  facetCounts,
-  filterRows,
-  rangeBounds,
-  readFilters,
-} from "@saas-maker/ui/lib/filters";
+import { type FilterState, facetCounts, filterRows, rangeBounds, readFilters } from "@saas-maker/ui/lib/filters";
 import * as React from "react";
 import {
   ATTRIBUTION,
   type Catalog,
-  type Comment,
   type Envelope,
   type Post,
   type Snapshot,
@@ -33,7 +24,14 @@ import {
 } from "../../adapters/reddit";
 import type { Provenance } from "../../adapters/types";
 import { pinFromColumns } from "../../lib/compare";
-import { publicPostColumns } from "../../lib/public-reddit-view";
+import {
+  redditCommentExportFields as commentFields,
+  publicPostFilters as defs,
+  redditExportColumns as exportColumns,
+  redditPostExportFields as postFields,
+  publicPostColumns,
+  publicPostSearch as searchPost,
+} from "../../lib/public-reddit-view";
 import type { CaptureMetadata } from "../../lib/reddit-initial";
 import { useUrlParam } from "../../lib/url-state";
 import PinButton from "../views/PinButton";
@@ -41,13 +39,8 @@ import SaveView from "../views/SaveView";
 import DataTable from "../views/ViewTable";
 import { CaptureProvenance, Freshness, ReadError, useApi, useSort } from "./shared";
 
-const defs: FilterDef<Post>[] = [
-  { kind: "facet", id: "label", label: "post label", value: (p) => p.flair || "not recorded" },
-  { kind: "range", id: "score", label: "recorded score", value: (p) => p.score },
-];
 const noPosts: Post[] = [];
 const postRowId = (post: Post) => post.id;
-const searchPost = (post: Post) => `${post.title} ${post.body}`;
 const columns: DataColumn<Post>[] = publicPostColumns.map((column) =>
   column.id === "title"
     ? {
@@ -60,48 +53,6 @@ const columns: DataColumn<Post>[] = publicPostColumns.map((column) =>
       ? { ...column, align: "right" }
       : column,
 );
-const postFields: (keyof Post)[] = [
-  "id",
-  "title",
-  "body",
-  "permalink",
-  "createdUtc",
-  "retrievedAt",
-  "score",
-  "upvoteRatio",
-  "commentCount",
-  "flair",
-  "nsfw",
-  "spoiler",
-  "removalState",
-];
-const commentFields: (keyof Comment)[] = [
-  "id",
-  "postId",
-  "parentId",
-  "body",
-  "createdUtc",
-  "retrievedAt",
-  "score",
-  "depth",
-  "isSubmitter",
-  "removalState",
-];
-export function exportColumns<T extends Post | Comment>(fields: (keyof T)[], s: Snapshot): ExportColumn<T>[] {
-  return [
-    ...fields.map((id) => ({ id: String(id), value: (row: T) => row[id] })),
-    ...Object.entries({
-      subreddit: s.subreddit,
-      date: s.date,
-      revision: s.source.revision,
-      capturedAt: s.capturedAt,
-      source: "Reddit, via Reddit Insights capture runs",
-      windowStart: s.window.start,
-      windowEnd: s.window.end,
-      coverageStatus: s.coverage.status,
-    }).map(([id, value]) => ({ id, value: () => value })),
-  ];
-}
 function Picker({
   label,
   value,

@@ -32,6 +32,7 @@ import { communityExportColumns } from "../lib/public-reddit-view";
 import { PUBLIC_ORIGIN } from "../lib/site";
 import { COLLECTION_CAP, GLOBAL_CAP, mergeResults, SEARCH_TIMEOUT_MS } from "../search";
 import { queryRedditCommunities, redditCommunityRow } from "./reddit-communities";
+import { createRedditThreadRoutes } from "./reddit-threads";
 
 export type Env = {
   APP_HEALTH_INGEST_KEY?: string;
@@ -454,6 +455,7 @@ export function createApp(deps: AppDeps) {
     c.json(await podcastsFor(c.env).claim(c.req.param("id"), c.req.query("context") === "1")),
   );
 
+  app.route("/reddit/captures", createRedditThreadRoutes(redditFor));
   app.get("/reddit/catalog", async (c) => {
     c.header("cache-control", "no-store");
     return c.json(await redditFor(c.env).catalog());
