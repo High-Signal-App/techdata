@@ -103,6 +103,9 @@ const commentFields = [
 ] as const;
 const pick = <T>(row: T, fields: readonly (keyof T)[]): T => Object.fromEntries(fields.map((k) => [k, row[k]])) as T;
 
+export const projectRedditPost = (post: Post) => pick(post, postFields);
+export const projectRedditComment = (comment: Comment) => pick(comment, commentFields);
+
 export function snapshotHref(s: CatalogEntry, post?: string) {
   const q = new URLSearchParams({ subreddit: s.subreddit, date: s.date, v: s.source.revision.slice(0, 12) });
   if (post) q.set("post", post);
@@ -195,8 +198,8 @@ export function createRedditAdapter(
       !Array.isArray(data.comments)
     )
       throw new UpstreamError(502, url, "unavailable", provenance(url));
-    data.posts = data.posts.map((p) => pick(p, postFields));
-    data.comments = data.comments.map((c) => pick(c, commentFields));
+    data.posts = data.posts.map(projectRedditPost);
+    data.comments = data.comments.map(projectRedditComment);
     const key = `${data.subreddit}/${data.date}`;
     loaded.delete(key);
     loaded.set(key, data);

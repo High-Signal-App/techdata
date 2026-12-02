@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRedditAdapter } from "../src/adapters/reddit";
+import { createRedditAdapter, type RedditAdapter } from "../src/adapters/reddit";
 import { createApp } from "../src/server/app";
 import fixture from "./fixtures/reddit/snapshot-AI_Agents-2026-10-09.json";
 
@@ -35,15 +35,25 @@ const capture = { ...fixture, posts, comments };
 const v = capture.source.revision.slice(0, 12);
 const path = ["/api/reddit/captures", capture.date, capture.subreddit].join("/");
 
-function setup() {
+function setup(options: { rawSnapshot?: boolean; fetchedAt?: string } = {}) {
   let removed = false;
   let now = new Date(capture.capturedAt);
   const upstream = vi.fn(async () =>
     removed ? Response.json({ error: "removed" }, { status: 410 }) : Response.json(capture),
   );
   const reddit = createRedditAdapter({ fetch: upstream, now: () => now });
+  const adapter: RedditAdapter = {
+    ...reddit,
+    async snapshot(...args) {
+      const projected = await reddit.snapshot(...args);
+      return {
+        data: options.rawSnapshot ? { ...projected.data, posts, comments } : projected.data,
+        provenance: { ...projected.provenance, fetchedAt: options.fetchedAt ?? projected.provenance.fetchedAt },
+      };
+    },
+  };
   return {
-    app: createApp({ nomad: async () => ({ count: 0, cities: [] }), reddit: () => reddit }),
+    app: createApp({ nomad: async () => ({ count: 0, cities: [] }), reddit: () => adapter }),
     upstream,
     revoke: () => {
       removed = true;
@@ -80,7 +90,7 @@ describe("exact public Reddit capture routes", () => {
   });
 
   it("opens a post and pages only its retained comments, without author fields", async () => {
-    const { app } = setup();
+    const { app } = setup({ rawSnapshot: true });
     const response = await app.request(`${path}/posts/high?v=${v}&offset=1&limit=1`);
     expect(response.status).toBe(200);
     const data = await response.json();
@@ -93,6 +103,14 @@ describe("exact public Reddit capture routes", () => {
     });
     expect(JSON.stringify(data)).not.toContain("private-author");
     expect(JSON.stringify(data)).not.toContain("different thread");
+    const firstPage = await app.request(`${path}/posts/high?v=${v}&offset=0&limit=1`);
+    const firstCommentBody = await firstPage.text();
+    expect(JSON.parse(firstCommentBody)).toMatchObject({ comments: [{ id: "first", parentId: "t3_high" }] });
+    expect(firstCommentBody).not.toContain("private-author");
+    const searchResult = await app.request(`${path}/posts?v=${v}&q=second&limit=`);
+    const searchBody = await searchResult.text();
+    expect(JSON.parse(searchBody)).toMatchObject({ rows: [{ id: "high" }], limit: 25 });
+    expect(searchBody).not.toContain("private-author");
     expect((await app.request(`${path}/posts/missing?v=${v}`)).status).toBe(404);
   });
 
@@ -147,5 +165,9 @@ describe("exact public Reddit capture routes", () => {
     expect(response.status).toBe(410);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toMatchObject({ error: "expired" });
+    const invalidTime = setup({ fetchedAt: "invalid" });
+    const invalid = await invalidTime.app.request(`${path}/posts?v=${v}`);
+    expect(invalid.status).toBe(410);
+    expect(await invalid.json()).toMatchObject({ error: "expired" });
   });
 });

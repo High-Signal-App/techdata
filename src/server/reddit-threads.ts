@@ -4,6 +4,8 @@ import { type Context, Hono } from "hono";
 import {
   type Comment,
   type Post,
+  projectRedditComment,
+  projectRedditPost,
   type RedditAdapter,
   type Snapshot,
   snapshotHref,
@@ -25,7 +27,7 @@ const MAX_OFFSET = 100_000;
 const MAX_PAGE_SIZE = 50;
 
 function pageInteger(value: string | undefined, fallback: number, min: number, max: number) {
-  const parsed = Number(value ?? fallback);
+  const parsed = Number(value?.trim() || fallback);
   return Number.isFinite(parsed) ? Math.max(min, Math.min(max, Math.trunc(parsed))) : fallback;
 }
 
@@ -87,7 +89,7 @@ export function createRedditThreadRoutes(redditFor: (env: Env) => RedditAdapter)
     const value = await redditFor(c.env).snapshot(subreddit ?? "", date ?? "", c.req.query("v") ?? "");
     const expiresAt = Date.parse(value.data.expiresAt);
     const servedAt = Date.parse(value.provenance.fetchedAt ?? new Date().toISOString());
-    if (!Number.isFinite(expiresAt) || expiresAt <= servedAt)
+    if (!Number.isFinite(expiresAt) || !Number.isFinite(servedAt) || expiresAt <= servedAt)
       throw new UpstreamError(410, value.provenance.viaUrl, "expired", value.provenance);
     return value;
   };
@@ -98,10 +100,10 @@ export function createRedditThreadRoutes(redditFor: (env: Env) => RedditAdapter)
     const limit = pageInteger(c.req.query("limit"), 25, 1, MAX_PAGE_SIZE);
     const offset = pageInteger(c.req.query("offset"), 0, 0, MAX_OFFSET);
     return c.json({
-      rows: rows.slice(offset, offset + limit).map(({ body: _body, ...post }) => ({
-        ...post,
-        publicUrl: new URL(snapshotHref(snapshot, post.id), PUBLIC_ORIGIN).href,
-      })),
+      rows: rows.slice(offset, offset + limit).map((row) => {
+        const { body: _body, ...post } = projectRedditPost(row);
+        return { ...post, publicUrl: new URL(snapshotHref(snapshot, post.id), PUBLIC_ORIGIN).href };
+      }),
       total: rows.length,
       limit,
       offset,
@@ -121,8 +123,8 @@ export function createRedditThreadRoutes(redditFor: (env: Env) => RedditAdapter)
     const limit = pageInteger(c.req.query("limit"), 10, 1, MAX_PAGE_SIZE);
     const offset = pageInteger(c.req.query("offset"), 0, 0, MAX_OFFSET);
     return c.json({
-      post,
-      comments: comments.slice(offset, offset + limit),
+      post: projectRedditPost(post),
+      comments: comments.slice(offset, offset + limit).map(projectRedditComment),
       retainedComments: comments.length,
       limit,
       offset,
