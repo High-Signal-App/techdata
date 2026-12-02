@@ -28,8 +28,10 @@ import { createRedditAdapter, type RedditAdapter, UpstreamError as RedditUpstrea
 import type { CollectionAdapter, CollectionSummary, Provenance, SearchHit } from "../adapters/types";
 import { searchPlaces } from "../lib/nomad-search";
 import { type CatalogProduct, phPublication } from "../lib/ph-publication";
+import { communityExportColumns } from "../lib/public-reddit-view";
 import { PUBLIC_ORIGIN } from "../lib/site";
 import { COLLECTION_CAP, GLOBAL_CAP, mergeResults, SEARCH_TIMEOUT_MS } from "../search";
+import { queryRedditCommunities, redditCommunityRow } from "./reddit-communities";
 
 export type Env = {
   APP_HEALTH_INGEST_KEY?: string;
@@ -455,6 +457,51 @@ export function createApp(deps: AppDeps) {
   app.get("/reddit/catalog", async (c) => {
     c.header("cache-control", "no-store");
     return c.json(await redditFor(c.env).catalog());
+  });
+  app.get("/reddit/communities", async (c) => {
+    c.header("cache-control", "no-store");
+    const params = new URL(c.req.url).searchParams;
+    const { rows, provenance, availability, generatedAt } = queryRedditCommunities(
+      await redditFor(c.env).catalog(),
+      params,
+    );
+    const limit = clamp(c.req.query("limit"), 25, 1, 100);
+    const offset = clamp(c.req.query("offset"), 0, 0, 100_000);
+    return c.json({
+      rows: rows.slice(offset, offset + limit).map(redditCommunityRow),
+      total: rows.length,
+      limit,
+      offset,
+      availability,
+      generatedAt,
+      provenance,
+    });
+  });
+  app.get("/reddit/communities/export", async (c) => {
+    c.header("cache-control", "no-store");
+    const format = c.req.query("format") ?? "csv";
+    if (format !== "csv" && format !== "json") return c.json({ error: "invalid_export_format" }, 400);
+    const params = new URLSearchParams(
+      [...new URL(c.req.url).searchParams].filter(([key]) => ["q", "coverage", "date", "sort"].includes(key)),
+    );
+    const { rows, provenance, filters, availability } = queryRedditCommunities(
+      await redditFor(c.env).catalog(),
+      params,
+    );
+    if (c.req.query("download") !== "1") {
+      const download = new URL("/api/reddit/communities/export", PUBLIC_ORIGIN);
+      download.search = params.toString();
+      download.searchParams.set("format", format);
+      download.searchParams.set("download", "1");
+      return c.json({ data: { format, rowCount: rows.length, availability, downloadUrl: download.href }, provenance });
+    }
+    c.header("Content-Disposition", `attachment; filename="reddit-communities.${format}"`);
+    if (format === "json") {
+      c.header("Content-Type", "application/json; charset=utf-8");
+      return c.body(toJSON(rows, communityExportColumns, { ...provenance, filters, availability }));
+    }
+    c.header("Content-Type", "text/csv; charset=utf-8");
+    return c.body(toCSV(rows, communityExportColumns));
   });
   app.get("/reddit/snapshots/:date/:subreddit", async (c) => {
     c.header("cache-control", "no-store");

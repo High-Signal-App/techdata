@@ -3,28 +3,30 @@ import { ActiveFilters, FacetFilter, FilterBar, FilterSearch, useUrlFilters } fr
 import { KeyValueList, RecordDetail, RecordLayout } from "@saas-maker/ui/blocks/record-detail";
 import { RecordDetailSkeleton } from "@saas-maker/ui/blocks/skeletons";
 import { SkeletonText } from "@saas-maker/ui/components/skeleton";
-import { type FilterDef, facetCounts, filterRows } from "@saas-maker/ui/lib/filters";
+import { facetCounts, filterRows } from "@saas-maker/ui/lib/filters";
 import type { Catalog, Snapshot } from "../../adapters/reddit";
 import { snapshotHref } from "../../adapters/reddit";
 import { pinFromColumns } from "../../lib/compare";
-import { type Community, communityColumns as columns, publicCommunities } from "../../lib/public-reddit-view";
+import {
+  type Community,
+  communityColumns as columns,
+  communityExportColumns,
+  communityFilters as defs,
+  publicCommunities,
+  communitySearch as search,
+} from "../../lib/public-reddit-view";
 import { useUrlParam } from "../../lib/url-state";
 import PinButton from "../views/PinButton";
 import SaveView from "../views/SaveView";
 import DataTable from "../views/ViewTable";
 import { CaptureProvenance, Freshness, ReadError, useApi, useSort } from "./shared";
 
-const defs: FilterDef<Community>[] = [
-  { kind: "facet", id: "coverage", label: "coverage", value: (e) => e.coverage.status },
-  { kind: "facet", id: "date", label: "date available", value: (e) => e.dates },
-];
 export default function CommunitiesView() {
   const [state, retry] = useApi<Catalog>("catalog");
   const [filters, setFilters] = useUrlFilters(defs);
   const [community, setCommunity] = useUrlParam("community");
   const sort = useSort("subreddit");
   const all = publicCommunities(state.status === "ready" ? state.value.data.entries : []);
-  const search = (e: Community) => e.subreddit;
   const rows = filterRows(all, defs, filters, { search });
   const selected = all.find((e) => e.subreddit === community);
   const pin = (e: Community) =>
@@ -89,18 +91,7 @@ export default function CommunitiesView() {
               {rows.length} communities{" "}
               <ExportMenu
                 rows={view.rows}
-                columns={[
-                  ...columns.map((c) => ({ id: c.id, value: c.value })),
-                  ...["capturedAt", "revision", "source"].map((id) => ({
-                    id,
-                    value: (e: Community) =>
-                      id === "revision"
-                        ? e.source.revision
-                        : id === "source"
-                          ? "Reddit, via Reddit Insights capture runs"
-                          : e.capturedAt,
-                  })),
-                ]}
+                columns={communityExportColumns}
                 filename="reddit-communities"
                 meta={state.status === "ready" ? { ...state.value.provenance, filters } : undefined}
               />
