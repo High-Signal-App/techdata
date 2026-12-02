@@ -1,7 +1,7 @@
 import type { DataColumn } from "@saas-maker/ui/components/data-table";
 import type { ExportColumn } from "@saas-maker/ui/lib/export";
 import type { FilterDef } from "@saas-maker/ui/lib/filters";
-import type { CatalogEntry, Post } from "../adapters/reddit";
+import type { CatalogEntry, Comment, Post, Snapshot } from "../adapters/reddit";
 export type Community = CatalogEntry & { dates: string[] };
 export const communityFilters: FilterDef<Community>[] = [
   { kind: "facet", id: "coverage", label: "coverage", value: (entry) => entry.coverage.status },
@@ -47,3 +47,52 @@ export const publicPostColumns: DataColumn<Post>[] = [
     cell: (post) => new Date(post.createdUtc * 1000).toISOString(),
   },
 ];
+
+export const publicPostFilters: FilterDef<Post>[] = [
+  { kind: "facet", id: "label", label: "post label", value: (p) => p.flair || "not recorded" },
+  { kind: "range", id: "score", label: "recorded score", value: (p) => p.score },
+];
+export const publicPostSearch = (post: Post) => `${post.title} ${post.body}`;
+
+export const redditPostExportFields: (keyof Post)[] = [
+  "id",
+  "title",
+  "body",
+  "permalink",
+  "createdUtc",
+  "retrievedAt",
+  "score",
+  "upvoteRatio",
+  "commentCount",
+  "flair",
+  "nsfw",
+  "spoiler",
+  "removalState",
+];
+export const redditCommentExportFields: (keyof Comment)[] = [
+  "id",
+  "postId",
+  "parentId",
+  "body",
+  "createdUtc",
+  "retrievedAt",
+  "score",
+  "depth",
+  "isSubmitter",
+  "removalState",
+];
+export function redditExportColumns<T extends Post | Comment>(fields: (keyof T)[], s: Snapshot): ExportColumn<T>[] {
+  return [
+    ...fields.map((id) => ({ id: String(id), value: (row: T) => row[id] })),
+    ...Object.entries({
+      subreddit: s.subreddit,
+      date: s.date,
+      revision: s.source.revision,
+      capturedAt: s.capturedAt,
+      source: "Reddit, via Reddit Insights capture runs",
+      windowStart: s.window.start,
+      windowEnd: s.window.end,
+      coverageStatus: s.coverage.status,
+    }).map(([id, value]) => ({ id, value: () => value })),
+  ];
+}

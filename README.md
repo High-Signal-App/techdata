@@ -320,6 +320,13 @@ actual fetch dates; episodes revalidate through the live API after hydration.
 - `/api/reddit/communities` pages through retained communities using the workbench
   search, date, coverage and sort filters. `/api/reddit/communities/export`
   returns a CSV or JSON download link and rechecks the catalog when opened.
+- `/api/reddit/captures/:date/:subreddit/posts?v=` lists matching captured threads.
+  Use `q`, repeated `label`, `score=min..max`, `sort`, `limit`, and `offset`.
+  Append `/:post` to read a thread and page through its retained comments.
+  `/api/reddit/captures/:date/:subreddit/export/:kind?v=` prepares a CSV or JSON
+  download of the filtered `posts` or all retained `comments` in the selected
+  capture. Use the twelve-character revision prefix from the community listing.
+  Each download fetches the same revision again and respects expiry and removal.
 - UI: `ConsolePage`, `DataTable`, `FilterBar`/`useUrlFilters`, `SearchPalette`,
   `RecordDetail`, `ExportMenu` from `@saas-maker/*` v0.1.14 (git dependency).
 
