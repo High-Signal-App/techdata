@@ -192,6 +192,40 @@ describe("reddit API", () => {
   // These tests target Reddit routes only; no source file or network is read.
   const app = createApp({ nomad: async () => ({ cities: [] }) as never, reddit: () => a });
 
+  it("lists and exports current communities with the workbench filters and source attribution", async () => {
+    const filters = `q=AI_Agents&date=${snapshot.date}&sort=subreddit:asc`;
+    const list = await app.request(`/api/reddit/communities?${filters}&limit=1`);
+    expect(list.status).toBe(200);
+    expect(list.headers.get("cache-control")).toBe("no-store");
+    const listing = (await list.json()) as { rows: unknown[] };
+    expect(listing).toMatchObject({
+      availability: "current",
+      total: 1,
+      rows: [
+        {
+          subreddit: snapshot.subreddit,
+          dates: expect.arrayContaining([snapshot.date]),
+          revision: snapshot.source.revision,
+          posts: snapshot.coverage.posts,
+          comments: snapshot.coverage.comments,
+        },
+      ],
+      provenance: { via: "public Snapshot API" },
+    });
+    expect(listing.rows[0]).not.toHaveProperty("source");
+    const preparation = await app.request(`/api/reddit/communities/export?${filters}&format=json`);
+    const { data } = (await preparation.json()) as { data: { downloadUrl: string } };
+    expect(data).toMatchObject({ format: "json", rowCount: 1, availability: "current" });
+    const link = new URL(data.downloadUrl);
+    expect(link.origin).toBe("https://data.highsignal.app");
+    const download = await app.request(link.pathname + link.search);
+    expect(download.headers.get("content-disposition")).toContain("reddit-communities.json");
+    expect(await download.json()).toMatchObject({
+      meta: { availability: "current", via: "public Snapshot API" },
+      rows: [{ subreddit: snapshot.subreddit, revision: snapshot.source.revision }],
+    });
+  });
+
   it("reports an expired catalog as unavailable in global search", async () => {
     const expiredApp = createApp({
       nomad: async () => ({ cities: [] }) as never,
@@ -208,6 +242,12 @@ describe("reddit API", () => {
       hits: [],
       collections: [{ id: "reddit", ok: false, count: 0, error: "unavailable" }],
     });
+    const communities = await expiredApp.request("/api/reddit/communities");
+    expect(communities.headers.get("cache-control")).toBe("no-store");
+    expect(await communities.json()).toMatchObject({ availability: "expired", rows: [], total: 0 });
+    const download = await expiredApp.request("/api/reddit/communities/export?format=json&download=1");
+    expect(download.headers.get("cache-control")).toBe("no-store");
+    expect(await download.json()).toMatchObject({ meta: { availability: "expired" }, rows: [] });
   });
 
   it("serves catalog and pinned snapshots with provenance and no-store", async () => {

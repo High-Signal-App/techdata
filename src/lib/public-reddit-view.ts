@@ -1,6 +1,13 @@
 import type { DataColumn } from "@saas-maker/ui/components/data-table";
+import type { ExportColumn } from "@saas-maker/ui/lib/export";
+import type { FilterDef } from "@saas-maker/ui/lib/filters";
 import type { CatalogEntry, Post } from "../adapters/reddit";
 export type Community = CatalogEntry & { dates: string[] };
+export const communityFilters: FilterDef<Community>[] = [
+  { kind: "facet", id: "coverage", label: "coverage", value: (entry) => entry.coverage.status },
+  { kind: "facet", id: "date", label: "date available", value: (entry) => entry.dates },
+];
+export const communitySearch = (entry: Community) => entry.subreddit;
 export const communityColumns: DataColumn<Community>[] = [
   { id: "subreddit", header: "subreddit", value: (e) => e.subreddit, hideable: false },
   { id: "posts", header: "latest posts", value: (e) => e.coverage.posts, align: "right" },
@@ -8,6 +15,12 @@ export const communityColumns: DataColumn<Community>[] = [
   { id: "coverage", header: "latest coverage", value: (e) => e.coverage.status },
   { id: "date", header: "latest date", value: (e) => e.date },
   { id: "dates", header: "dates available", value: (e) => e.dates.join(", ") },
+];
+export const communityExportColumns: ExportColumn<Community>[] = [
+  ...communityColumns.map(({ id, value }) => ({ id, value })),
+  { id: "capturedAt", value: (entry) => entry.capturedAt },
+  { id: "revision", value: (entry) => entry.source.revision },
+  { id: "source", value: () => "Reddit, via Reddit Insights capture runs" },
 ];
 
 export function publicCommunities(entries: CatalogEntry[], now = Date.now()) {

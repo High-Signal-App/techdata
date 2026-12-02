@@ -317,6 +317,9 @@ actual fetch dates; episodes revalidate through the live API after hydration.
   source estimates and snapshot provenance as the comparison view).
 - `/api/podcasts/{stats,episodes,episodes/:id,people,people/:slug,claims,claims/:id}`,
   `/api/reddit/catalog` and `/api/reddit/snapshots/:date/:subreddit?v=`.
+- `/api/reddit/communities` pages through retained communities using the workbench
+  search, date, coverage and sort filters. `/api/reddit/communities/export`
+  returns a CSV or JSON download link and rechecks the catalog when opened.
 - UI: `ConsolePage`, `DataTable`, `FilterBar`/`useUrlFilters`, `SearchPalette`,
   `RecordDetail`, `ExportMenu` from `@saas-maker/*` v0.1.14 (git dependency).
 
