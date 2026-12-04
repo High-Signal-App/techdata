@@ -15,7 +15,16 @@ const routes = new Map([
   ["/ph/catalog/1/", 200],
   ["/ph/", 418],
 ]);
-const discovery = ["/robots.txt", "/llms.txt", "/nomad.md", "/sitemaps/ph-1.xml"];
+routes.set("/food/products/", 200);
+routes.set("/food/recipes/", 200);
+const discovery = [
+  "/food/products.md",
+  "/food/recipes.md",
+  "/robots.txt",
+  "/llms.txt",
+  "/nomad.md",
+  "/sitemaps/ph-1.xml",
+];
 
 // Use the built asset rules and a marker Worker so 200 can only come from a real static asset.
 // Copy three pages to avoid indexing the entire publication a second time during this test.

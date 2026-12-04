@@ -54,6 +54,7 @@ const canonical = pageCanonical(Astro.url.pathname, noindex);
       import { APP_HEALTH_PUBLIC_KEY, shouldCollectBrowserAnalytics } from "../lib/app-health-config";
 
       if (shouldCollectBrowserAnalytics(new URL(window.location.href))) {
+        const installTracker = () => {
         const tracker = document.createElement("script");
         tracker.src = "https://health.sassmaker.com/tracker.js";
         tracker.dataset.key = APP_HEALTH_PUBLIC_KEY;
@@ -61,6 +62,10 @@ const canonical = pageCanonical(Astro.url.pathname, noindex);
         tracker.dataset.identity = "persistent";
         tracker.dataset.endpoint = "https://ingest.sassmaker.com/v1/browser";
         document.head.appendChild(tracker);
+        };
+        if (/^\/food\/(products|recipes)\/?$/.test(location.pathname)) {
+          window.addEventListener("techdata:food-read", installTracker, { once: true });
+        } else installTracker();
       }
     </script>
   </head>

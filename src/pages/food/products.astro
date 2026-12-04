@@ -1,5 +1,6 @@
 ---
 import FoodProductsView from "../../components/food/FoodProductsView";
+import { publishedProducts, productPublicationDate } from "../../adapters/food/published";
 import Console from "../../layouts/Console.astro";
 import { publicPageCopy } from "../../lib/public-page-copy";
 
@@ -7,5 +8,5 @@ const page = publicPageCopy["/food/products/"];
 ---
 
 <Console title={page.title} heading={page.heading} description={page.description} nav="food-products" breadcrumbs={[{ label: "food", href: "/food/products/" }, { label: "packaged foods" }]}>
-  <FoodProductsView client:load />
+  <FoodProductsView client:load initial={publishedProducts} date={productPublicationDate} />
 </Console>

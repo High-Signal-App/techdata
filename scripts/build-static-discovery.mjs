@@ -61,8 +61,8 @@ for (const name of ["pages", ...phPublication.sitemapChunks]) {
 }
 for (const path of ["/llms.txt", "/llms-full.txt", "/ai.txt"]) await emit(path, await read(path));
 for (const route of publicRoutes(PUBLIC_ORIGIN)) {
-  // Reddit enforces expiry and withdrawal. Food keeps its live source during the archive cutover.
-  if (!route.full || route.path.startsWith("/food/")) continue;
+  // Reddit enforces expiry and withdrawal. Published Food documents link to static archival records.
+  if (!route.full) continue;
   const path = new URL(route.md).pathname;
   await emit(path, await read(path));
 }

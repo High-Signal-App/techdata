@@ -9,6 +9,7 @@ import { trackFoodUsage, useFoodUsageRequest } from "../../lib/food-usage";
 import { useJsonResource } from "../../lib/resource";
 import { useUrlParam } from "../../lib/url-state";
 import SaveView from "../views/SaveView";
+import { FoodPublicationControl } from "./FoodPublicationControl";
 
 function recipesUrl(q: string | null, dietary: string | null) {
   const params = new URLSearchParams();
@@ -18,7 +19,12 @@ function recipesUrl(q: string | null, dietary: string | null) {
   return `/api/food/recipes${search ? `?${search}` : ""}`;
 }
 
-export default function FoodRecipesView() {
+export default function FoodRecipesView({ initial }: { initial: FoodEnvelope<FoodRecipePage> }) {
+  const [live, setLive] = React.useState(false);
+  const beginLive = React.useCallback(() => {
+    setLive(true);
+    window.dispatchEvent(new Event("techdata:food-read"));
+  }, []);
   const [q, setQ] = useUrlParam("q");
   const [dietary, setDietary] = useUrlParam("dietary");
   const [recipeId, setRecipeId] = useUrlParam("recipe");
@@ -33,21 +39,23 @@ export default function FoodRecipesView() {
           searchUsage.expectForInput(draft, nextQuery || dietary ? recipesUrl(nextQuery, dietary) : null);
         }
         setRecipeId(null);
+        beginLive();
         setQ(nextQuery);
       }
     }, 250);
     return () => clearTimeout(timer);
-  }, [draft, q, dietary, setQ, setRecipeId, searchUsage]);
+  }, [draft, q, dietary, setQ, setRecipeId, searchUsage, beginLive]);
 
+  const pending = !live && Boolean(q || dietary);
   const resource = useJsonResource<FoodEnvelope<FoodRecipePage>>(
-    recipesUrl(q, dietary),
-    undefined,
+    live ? recipesUrl(q, dietary) : null,
+    !q && !dietary ? initial : undefined,
     true,
     (response, url) => {
       if (Array.isArray(response?.data?.recipes)) searchUsage.complete(url);
     },
   );
-  const page = resource.data?.data;
+  const page = pending ? undefined : resource.data?.data;
   const recipes = page?.recipes ?? [];
   const selected = recipes.find((recipe) => recipe.id === recipeId);
   const firstLoad = resource.status === "loading" && !page;
@@ -58,6 +66,13 @@ export default function FoodRecipesView() {
         Recipes are source-linked. Nutrition values describe the source's stated serving; they are not normalized to 100
         g or 100 ml.
       </p>
+      <FoodPublicationControl
+        date={initial.data.collectedAt?.slice(0, 10) ?? "date unavailable"}
+        archive="https://food.significanthobbies.com/archive/recipes/"
+        pending={pending}
+        live={live}
+        refresh={() => (live ? void resource.retry() : beginLive())}
+      />
       <FilterBar>
         <SaveView />
         {/* Cancel before the shared search input's debounced change callback. */}
@@ -81,6 +96,7 @@ export default function FoodRecipesView() {
                 if ((dietary || null) === value) return;
                 searchUsage.expect(q || value ? recipesUrl(q, value) : null);
                 setRecipeId(null);
+                beginLive();
                 setDietary(value);
               }}
             >
