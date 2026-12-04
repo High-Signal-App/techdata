@@ -21,7 +21,7 @@
     "predev": "pnpm prepare:public",
     "pretypecheck": "node scripts/prepare-public-readability.mjs --if-missing",
     "pretest": "node scripts/prepare-public-readability.mjs --if-missing",
-    "postbuild": "node scripts/check-public-readability.mjs && node scripts/build-ph-reading-pages.mjs && node scripts/check-ph-asset-routing.mjs"
+    "postbuild": "node scripts/check-public-readability.mjs && node scripts/build-static-discovery.mjs && node scripts/build-ph-reading-pages.mjs && node scripts/check-ph-asset-routing.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.3.4",
