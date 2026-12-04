@@ -366,7 +366,11 @@ it("round-trips a saved-view file locally and leaves the export baseline intact"
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const original = { name: "Italy", collection: "/nomad/" as const, query: "q=italy" };
   const workspace = exportSavedViews([original]);
-  const view = { name: "Plants", collection: "/food/products/", query: "columns=name,calories&q=plant&sort=calories:asc" };
+  const view = {
+    name: "Plants",
+    collection: "/food/products/",
+    query: "columns=name,calories&q=plant&sort=calories:asc",
+  };
   const run = (operation: string, args = {}) =>
     client.callTool({ name: "edit_techdata_saved_views", arguments: { operation, workspace, ...args } });
   try {
