@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 import { createResearchTrace, type ResearchEventInput } from "../src/lib/research-trace-core.ts";
 import { type LocalProductHunt, openLocalProductHunt } from "./techdata-local-product-hunt.ts";
+import { editTechDataSavedViews, savedViewsTool } from "./techdata-local-saved-views.ts";
 import {
   mergeLocalProductHuntSearch,
   withLocalProductHuntSearch,
@@ -46,6 +47,7 @@ const record = z.strictObject({ slug: z.string().trim().min(1).max(256) });
 const annotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: false };
 
 const localTools: Tool[] = [
+  savedViewsTool,
   {
     name: searchTool,
     description:
@@ -208,6 +210,10 @@ export function buildTechDataLocalMcp(
   });
 
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
+    if (params.name === savedViewsTool.name) {
+      const response = editTechDataSavedViews(params.arguments);
+      return typeof response === "string" ? failure(response) : result(response);
+    }
     if (params.name === traceTool) {
       if (!traceInput.safeParse(params.arguments ?? {}).success) return failure("This tool takes no arguments.");
       return result({ ...trace.getSnapshot() });
