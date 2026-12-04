@@ -204,8 +204,20 @@ export function createFoodAdapter(
     });
   };
 
+  const publication = () =>
+    get<{ products: number; latestPublishedAt: string | null; sourceComplete: boolean | null }>("/health");
+
   return {
     products,
+    async health() {
+      const { data } = await publication();
+      return {
+        products: data.products,
+        latestPublishedAt: data.latestPublishedAt,
+        sourceComplete: data.sourceComplete,
+        readSource: opts.read ? "d1" : "http",
+      };
+    },
     async recipes(q: URLSearchParams) {
       const result = await recipes(q);
       if (!Array.isArray(result.data?.recipes)) throw new FoodUpstreamError(502, `${base}/recipes`);
@@ -239,11 +251,7 @@ export function createFoodAdapter(
     },
 
     async summary(): Promise<CollectionSummary> {
-      const { data, provenance } = await get<{
-        products: number;
-        latestPublishedAt: string | null;
-        sourceComplete: boolean;
-      }>("/health");
+      const { data, provenance } = await publication();
       return {
         id: "food",
         label: "Significant Hobbies Food",

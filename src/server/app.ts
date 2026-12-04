@@ -541,6 +541,10 @@ export function createApp(deps: AppDeps) {
   app.get("/papers/authors", async (c) => c.json(await papersFor(c.env).authors()));
 
   /* Food: bounded, read-only pass-through of published product and recipe records. */
+  app.get("/food/health", async (c) => {
+    c.header("cache-control", "no-store");
+    return c.json(await foodFor(c.env).health());
+  });
   app.get("/food/products", async (c) => c.json(await foodFor(c.env).products(new URL(c.req.url).searchParams)));
   app.get("/food/products/:id", async (c) => c.json(await foodFor(c.env).product(c.req.param("id"))));
   app.get("/food/recipes", async (c) => c.json(await foodFor(c.env).recipes(new URL(c.req.url).searchParams)));
