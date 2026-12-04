@@ -1,3 +1,4 @@
+import { publishedProducts, publishedRecipes } from "../adapters/food/published";
 import { nomadSummary } from "../adapters/nomad/meta";
 import { createPapersAdapter } from "../adapters/papers";
 import { phAdapter } from "../adapters/ph";
@@ -15,6 +16,17 @@ export async function capturePublicBuild() {
     createRedditAdapter({ fetch: bounded }).summary(),
     phAdapter.summary(),
     papers.summary(),
+    Promise.resolve({
+      id: "food",
+      label: "Significant Hobbies Food",
+      description: "Packaged food nutrition observations and source-linked vegetarian recipes.",
+      counts: {
+        products: publishedProducts.data.pagination.total,
+        recipes: publishedRecipes.data.collectionTotal ?? 0,
+      },
+      provenance: publishedProducts.provenance,
+      mode: "read-only" as const,
+    }),
   ]);
   const [results, claims, episodes, people, paperRows, paths, cited, authors] = await Promise.all([
     summaries,
@@ -29,7 +41,7 @@ export async function capturePublicBuild() {
     papers.citedWorks().catch(() => null),
     papers.authors().catch(() => null),
   ]);
-  const ids = ["nomad", "podcasts", "reddit", "ph", "papers"];
+  const ids = ["nomad", "podcasts", "reddit", "ph", "papers", "food"];
   return {
     capturedAt: new Date().toISOString(),
     overview: results.map((result, i) =>

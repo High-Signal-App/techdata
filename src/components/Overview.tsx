@@ -1,6 +1,6 @@
 import { ErrorState } from "@saas-maker/ui/components/error-state";
 import { ArrowUpRightIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { CollectionSummary } from "../adapters/types";
 import { useJsonResource } from "../lib/resource";
 import { formatDate } from "../lib/url-state";
@@ -8,6 +8,10 @@ import { formatDate } from "../lib/url-state";
 export type OverviewRow = CollectionSummary | { id: string; error: string };
 
 export const VIEWS: Record<string, { label: string; href: string }[]> = {
+  food: [
+    { label: "packaged foods", href: "/food/products/" },
+    { label: "vegetarian recipes", href: "/food/recipes/" },
+  ],
   ph: [{ label: "products", href: "/ph/" }],
   reddit: [
     { label: "subreddits", href: "/reddit/" },
@@ -32,6 +36,7 @@ export const VIEWS: Record<string, { label: string; href: string }[]> = {
 };
 
 export const NAMES: Record<string, string> = {
+  food: "Significant Hobbies Food",
   ph: "PH Catalog",
   reddit: "Reddit Insights",
   nomad: "Nomad Atlas",
@@ -42,12 +47,26 @@ export const NAMES: Record<string, string> = {
 /** One row per collection: what it holds, where it comes from, how fresh it is. */
 export default function Overview({ rows }: { rows: OverviewRow[] }) {
   const initial = useMemo(() => ({ collections: rows }), [rows]);
-  const resource = useJsonResource("/api/collections", initial);
+  const [live, setLive] = useState(false);
+  const resource = useJsonResource(live ? "/api/collections" : null, initial);
+  function refresh() {
+    if (live) void resource.retry();
+    else {
+      setLive(true);
+      window.dispatchEvent(new Event("techdata:source-read"));
+    }
+  }
   const collections = resource.data?.collections ?? rows;
   return (
     <>
+      <p className="mb-3 flex items-baseline gap-3 text-xs text-muted-foreground">
+        <span>{live ? "Live sources selected" : "Published collection summaries"}</span>
+        <button type="button" onClick={refresh} className="text-foreground underline">
+          Refresh from sources
+        </button>
+      </p>
       {resource.status === "error" && (
-        <ErrorState title="the sources did not answer." description={null} onRetry={resource.retry} />
+        <ErrorState title="the sources did not answer." description={null} onRetry={refresh} />
       )}
       <ul className="flex max-w-4xl flex-col divide-y divide-border border-y border-border">
         {collections.map((c) => (
@@ -55,7 +74,7 @@ export default function Overview({ rows }: { rows: OverviewRow[] }) {
             <div className="min-w-0">
               <h2 className="font-display text-2xl normal-case">{"label" in c ? c.label : NAMES[c.id]}</h2>
               {"error" in c ? (
-                <ErrorState title={c.error.toLowerCase()} description={null} onRetry={resource.retry} />
+                <ErrorState title={c.error.toLowerCase()} description={null} onRetry={refresh} />
               ) : (
                 <>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{c.description}</p>

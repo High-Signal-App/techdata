@@ -2,6 +2,7 @@ import type { DataColumn } from "@saas-maker/ui/components/data-table";
 import { isValidElement, type ReactNode } from "react";
 import dataset from "../../public/data/nomad/cities.json";
 import phSummary from "../../public/data/ph/summary.json";
+import { productPublicationDate, publishedProducts, publishedRecipes } from "../adapters/food/published";
 import { nomadProvenance } from "../adapters/nomad/meta";
 import { placesSummary } from "../adapters/nomad/summary";
 import { sortPapers } from "../adapters/papers";
@@ -99,10 +100,19 @@ export function buildPublicMarkdown(snapshot: PublicBuildSnapshot, notes: string
   const preview = phPreview(phSummary);
   body["/ph/"] =
     `Showing ${preview.rows.length} initial products of ${preview.total.toLocaleString("en-US")}. No votes or launch dates.\n\n${table(preview.rows, productColumns)}${provenance(preview.provenance)}\nExported ${preview.provenance.exportedAt} · [source release](${preview.provenance.releaseUrl})\n`;
-  body["/food/products/"] =
-    "Packaged food records are read live from the [Food public products API](https://food.significanthobbies.com/api/products). Search and category filters return bounded pages. Nutrition keeps its source basis (per 100 g, per 100 ml, or per serving), observation date and verification state; missing values remain unknown.\n";
-  body["/food/recipes/"] =
-    "Vegetarian and vegan recipes are read live from the [Food public recipes API](https://food.significanthobbies.com/api/recipes). Results retain publisher links, ingredient notes, collection date and each recipe's stated serving basis.\n";
+  body["/food/products/"] = [
+    `Published ${productPublicationDate}. First ${publishedProducts.data.products.length} in the source’s default order from ${publishedProducts.data.pagination.total.toLocaleString("en-US")} packaged foods.`,
+    "[Browse all static product records](https://food.significanthobbies.com/archive/). [Open Food Facts](https://world.openfoodfacts.org/data) · [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).",
+    ...publishedProducts.data.products.map(
+      (p) =>
+        `- [${safe(p.name)}](https://food.significanthobbies.com/products/${p.id}.md) · ${safe(p.brand ?? "")} · ${safe(p.nutritionStatus ?? "missing")}`,
+    ),
+  ].join("\n\n");
+  body["/food/recipes/"] = [
+    `${publishedRecipes.data.collectionTotal} vegetarian recipes collected ${publishedRecipes.data.collectedAt?.slice(0, 10)}. Nutrition comes from the original publisher and keeps its stated serving basis.`,
+    "[Browse the static recipe archive](https://food.significanthobbies.com/archive/recipes/).",
+    ...publishedRecipes.data.recipes.map((r) => `- [${safe(r.title)}](${r.url}) · ${safe(r.publisher ?? "")}`),
+  ].join("\n\n");
   body["/ph/catalog/"] =
     `${phPublication.products.toLocaleString("en-US")} qualified product descriptions across ${phPublication.catalogPages} pages.\n\n` +
     Array.from(

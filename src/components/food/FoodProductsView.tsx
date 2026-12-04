@@ -20,6 +20,7 @@ import { today, useUrlParam } from "../../lib/url-state";
 import PinButton from "../views/PinButton";
 import SaveView from "../views/SaveView";
 import DataTable from "../views/ViewTable";
+import { FoodPublicationControl } from "./FoodPublicationControl";
 
 const PAGE_SIZE = 24;
 function productsUrl(q: string | null, category: string | null, page = 1) {
@@ -76,7 +77,12 @@ export const foodProductColumns: DataColumn<FoodProduct>[] = [
   },
 ];
 
-export default function FoodProductsView() {
+export default function FoodProductsView({ initial, date }: { initial: FoodEnvelope<FoodProductPage>; date: string }) {
+  const [live, setLive] = React.useState(false);
+  const beginLive = React.useCallback(() => {
+    setLive(true);
+    window.dispatchEvent(new Event("techdata:source-read"));
+  }, []);
   const [q, setQ] = useUrlParam("q");
   const [category, setCategory] = useUrlParam("category");
   const [pageParam, setPage] = useUrlParam("page");
@@ -92,31 +98,33 @@ export default function FoodProductsView() {
         if (nextQuery !== (q?.trim() || null)) {
           searchUsage.expectForInput(draft, nextQuery || category ? productsUrl(nextQuery, category) : null);
         }
+        beginLive();
         setQ(nextQuery);
         setPage(null);
       }
     }, 250);
     return () => clearTimeout(timer);
-  }, [draft, q, category, setQ, setPage, searchUsage]);
+  }, [draft, q, category, setQ, setPage, searchUsage, beginLive]);
 
   const requested = Math.max(1, Number(pageParam ?? 1) || 1);
+  const pending = !live && Boolean(q || category || requested !== 1 || productId);
   const resource = useJsonResource<FoodEnvelope<FoodProductPage>>(
-    productsUrl(q, category, requested),
-    undefined,
+    live ? productsUrl(q, category, requested) : null,
+    !q && !category && requested === 1 ? initial : undefined,
     true,
     (response, url) => {
       if (Array.isArray(response?.data?.products)) searchUsage.complete(url);
     },
   );
   const detailResource = useJsonResource<FoodEnvelope<FoodProduct>>(
-    productId ? productUrl(productId) : null,
+    live && productId ? productUrl(productId) : null,
     undefined,
     true,
     (response, url) => {
       if (typeof response?.data?.id === "string" && productUrl(response.data.id) === url) lookupUsage.complete(url);
     },
   );
-  const data = resource.data?.data;
+  const data = !live && (q || category || requested !== 1) ? undefined : resource.data?.data;
   const products = data?.products ?? [];
   const detail = detailResource.data?.data.id === productId ? detailResource.data : undefined;
   const selected = detail?.data ?? products.find((p) => p.id === productId);
@@ -146,6 +154,13 @@ export default function FoodProductsView() {
           Nutrition stays on its source basis: per 100 g, per 100 ml, or per serving. Blank fields are unknown.
         </span>
       </div>
+      <FoodPublicationControl
+        date={date}
+        archive="https://food.significanthobbies.com/archive/"
+        pending={pending}
+        live={live}
+        refresh={() => (live ? void resource.retry() : beginLive())}
+      />
       <FilterBar>
         <SaveView />
         {/* Cancel before the shared search input's debounced change callback. */}
@@ -164,6 +179,7 @@ export default function FoodProductsView() {
             if (nextCategory !== category) {
               searchUsage.expect(q || nextCategory ? productsUrl(q, nextCategory) : null);
             }
+            beginLive();
             setCategory(nextCategory);
             setPage(null);
           }}
@@ -196,9 +212,10 @@ export default function FoodProductsView() {
               : "The Food public API did not answer."
           }
           onRetry={resource.retry}
-          empty="No packaged foods match these filters."
+          empty={pending ? "Load this view to see its results." : "No packaged foods match these filters."}
           onRowClick={(p) => {
             if (p.id !== productId) lookupUsage.expect(productUrl(p.id));
+            beginLive();
             setProductId(p.id);
           }}
           selectedId={productId}
@@ -208,6 +225,7 @@ export default function FoodProductsView() {
             page: requested - 1,
             onPageChange: (n) => {
               searchUsage.expect(null);
+              beginLive();
               setPage(n ? String(n + 1) : null);
             },
           }}
@@ -219,6 +237,8 @@ export default function FoodProductsView() {
                     <span className="text-foreground">{pagination.total.toLocaleString("en-US")}</span> products · page{" "}
                     {pagination.page} of {Math.max(1, pagination.pages)}
                   </>
+                ) : pending ? (
+                  "Load this view to see its results."
                 ) : (
                   "loading products…"
                 )}
