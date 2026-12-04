@@ -38,7 +38,17 @@ function localList<T>(key: string, parse: (raw: string | null) => T[]) {
   };
   const update = (change: (items: T[]) => T[]) => {
     init();
-    const items = parse(JSON.stringify(change(snapshot.items)));
+    let current = snapshot.items;
+    if (snapshot.persistent) {
+      try {
+        current = parse(localStorage.getItem(key));
+      } catch {
+        /* use the current tab’s copy if storage is unavailable */
+      }
+    }
+    const next = change(current);
+    if (next === current) return;
+    const items = parse(JSON.stringify(next));
     let persistent = snapshot.persistent;
     try {
       localStorage.setItem(key, JSON.stringify(items));

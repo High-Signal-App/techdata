@@ -1,7 +1,7 @@
 import { type CallToolResult, CallToolResultSchema, type Tool } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { speakerLabel } from "../src/adapters/podcasts/attribution.ts";
-import { safeSourceUrl } from "../src/lib/compare.ts";
+import { type PinnedItem, safeSourceUrl, validatePin } from "../src/lib/compare.ts";
 import type { LocalProductHunt } from "./techdata-local-product-hunt.ts";
 
 const definitions = {
@@ -106,7 +106,7 @@ const definitions = {
 } as const;
 
 const paths = Object.keys(definitions) as (keyof typeof definitions)[];
-const recordRef = z.strictObject({
+export const workbenchRecordRef = z.strictObject({
   collection: z.enum(paths).describe("TechData collection path, as in a Workbench search result."),
   id: z
     .string()
@@ -117,8 +117,8 @@ const recordRef = z.strictObject({
       "Exact record ID from discovery. Use DOI, arXiv ID, or exact title for cited works; exact name for authors.",
     ),
 });
-const input = z.strictObject({ records: z.array(recordRef).min(2).max(8) });
-type Ref = z.infer<typeof recordRef>;
+const input = z.strictObject({ records: z.array(workbenchRecordRef).min(2).max(8) });
+type Ref = z.infer<typeof workbenchRecordRef>;
 
 export const workbenchCompareTool: Tool = {
   name: "compare_techdata_records",
@@ -328,6 +328,45 @@ function comparisonRecord(ref: Ref, result: Resolved) {
     responseGeneratedAt: result.date,
     publishedFreshness: result.freshness,
   };
+}
+
+export async function loadWorkbenchPin(
+  ref: Ref,
+  lookup: Lookup,
+  getLocalCatalog: () => Promise<LocalProductHunt>,
+  signal: AbortSignal,
+): Promise<PinnedItem> {
+  const record = comparisonRecord(ref, await resolve(ref, lookup, getLocalCatalog, signal));
+  const {
+    capture,
+    provenance: [source],
+  } = record;
+  const pin = validatePin({
+    group: ref.collection,
+    id: JSON.stringify([ref.id, capture?.revision ?? ""]),
+    recordId: ref.id,
+    title: record.title,
+    href: record.href,
+    fields: Object.entries({ ...record.fields, ...record.nutrition }).map(([field, value]) => ({
+      label: field
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replaceAll("_", " ")
+        .toLowerCase(),
+      value: Array.isArray(value) ? value.join(", ") : value,
+    })),
+    provenance: {
+      source: capture?.source ?? source.label,
+      sourceUrl: capture?.sourceUrl ?? source.url,
+      via: capture?.via ?? "TechData MCP",
+      viaUrl: capture?.viaUrl ?? source.url,
+      collectedAt: capture?.collectedAt ?? null,
+      fetchedAt: capture?.fetchedAt ?? record.responseGeneratedAt,
+      revision: capture?.revision,
+      note: capture?.note,
+    },
+  });
+  if (!pin) throw new UnavailableRecord("invalid_source_response");
+  return pin;
 }
 
 export async function compareWorkbenchRecords(

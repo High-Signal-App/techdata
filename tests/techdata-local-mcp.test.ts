@@ -15,6 +15,7 @@ import {
 import { expect, it, vi } from "vitest";
 import { buildTechDataLocalMcp } from "../scripts/techdata-local-mcp";
 import { openLocalProductHunt } from "../scripts/techdata-local-product-hunt";
+import { canApplyPinTransfer, exportPinTransfer, parsePinTransfer, pinTransferChanges } from "../src/lib/pin-transfer";
 
 const path = fileURLToPath(new URL("./fixtures/ph/sample.parquet", import.meta.url));
 const identity = { name: "techdata-fixture-consumer", version: "1.0.0" };
@@ -163,6 +164,50 @@ it("compares exact public records with per-record provenance and isolated lookup
         { collection: "/nomad/", id: "wrong", reason: "invalid_source_response" },
       ],
     });
+
+    const tray = (args: Record<string, unknown>) =>
+      client.callTool({ name: "edit_techdata_compare_tray", arguments: args });
+    const fresh = JSON.stringify(exportPinTransfer([]));
+    const firstCapture = await tray({ action: "pin", tray: fresh, records: [nomad, food] });
+    if (firstCapture.isError) throw new Error(JSON.stringify(firstCapture.content));
+    const content = firstCapture.structuredContent as { tray: string; pins: { key: string }[] };
+    const transfer = parsePinTransfer(content.tray);
+    expect(transfer).toMatchObject({
+      base: [],
+      pins: [
+        { group: "/nomad/", recordId: nomad.id, provenance: { collectedAt: when, revision: "fixture-revision" } },
+        {
+          group: "/food/products/",
+          recordId: food.id,
+          fields: expect.arrayContaining([
+            { label: "basis", value: "per_100ml" },
+            { label: "protein grams", value: 0 },
+          ]),
+        },
+      ],
+    });
+    expect((await tray({ action: "list", tray: content.tray })).structuredContent).toEqual(content);
+    const repeat = await tray({ action: "pin", tray: content.tray, records: [nomad] });
+    expect(repeat.structuredContent).toEqual(content);
+    expect((await tray({ action: "unpin", tray: content.tray, keys: ["missing"] })).isError).toBe(true);
+    expect(
+      (await tray({ action: "pin", tray: content.tray, records: [nomad, { ...nomad, id: "wrong" }] })).isError,
+    ).toBe(true);
+
+    const saved = transfer?.pins ?? [];
+    const browserExport = JSON.stringify(exportPinTransfer(saved));
+    const removal = await tray({ action: "unpin", tray: browserExport, keys: [content.pins[0].key] });
+    if (removal.isError) throw new Error(JSON.stringify(removal.content));
+    const removed = parsePinTransfer((removal.structuredContent as { tray: string }).tray);
+    expect(removed?.base).toEqual(saved);
+    expect(removed?.pins).toEqual([saved[1]]);
+    expect(removed && canApplyPinTransfer(removed, saved)).toBe(true);
+    expect(removed && canApplyPinTransfer(removed, [...saved].reverse())).toBe(false);
+    expect(removed && pinTransferChanges(removed)).toEqual({ added: [], removed: [saved[0]] });
+    expect(
+      parsePinTransfer(JSON.stringify({ version: 1, base: saved, pins: [{ ...saved[1], title: "rewritten" }] })),
+    ).toBeNull();
+
     const responseText = JSON.stringify(result.structuredContent);
     for (const excluded of [
       "unverified name",
@@ -309,6 +354,7 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
       "export_full_product_hunt_catalog",
       "export_product_hunt_research_trace",
       "compare_techdata_records",
+      "edit_techdata_compare_tray",
     ]);
     expect(open).not.toHaveBeenCalled();
     const exportTrace = () => client.callTool({ name: "export_product_hunt_research_trace", arguments: {} });
@@ -494,6 +540,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
       "export_full_product_hunt_catalog",
       "export_product_hunt_research_trace",
       "compare_techdata_records",
+      "edit_techdata_compare_tray",
     ]);
     expect(recovered.listTools).toHaveBeenNthCalledWith(2, { cursor: "page-two" }, { timeout: 10_000 });
     await expect(client.callTool({ name: "search_techdata", arguments: {} })).rejects.toMatchObject({
@@ -511,6 +558,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
       "export_full_product_hunt_catalog",
       "export_product_hunt_research_trace",
       "compare_techdata_records",
+      "edit_techdata_compare_tray",
     ]);
     expect(connect).toHaveBeenCalledTimes(3);
     expect(malformed.listTools).toHaveBeenCalledTimes(2);
