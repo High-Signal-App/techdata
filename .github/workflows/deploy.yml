@@ -87,12 +87,7 @@ jobs:
           mode="$(node scripts/food-release.mjs select "$FOOD_SOURCE_REQUEST" "$proof/food-bindings.json")"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "previous_id=$previous" >> "$GITHUB_OUTPUT"
-          if [[ "$mode" == d1 ]]; then
-            pnpm exec wrangler d1 info food --json | jq -e '{uuid,name}' > "$proof/food-database.json"
-            node scripts/food-release.mjs database "$proof/food-database.json"
-            pnpm exec wrangler d1 execute food --remote --json --command "$(node scripts/food-release.mjs sql)" > "$proof/food-publication.json"
-            node scripts/food-release.mjs publication "$proof/food-publication.json"
-          fi
+          jq -n --arg mode "$mode" '{selectedFoodMode:$mode, activationGate:"exact version binding and version-specific read-only preview smoke required before traffic"}' > "$proof/food-plan.json"
       - name: Preserve current Worker identity proof
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

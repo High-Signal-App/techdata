@@ -7,9 +7,6 @@ export const FOOD_DATABASE = {
   database_name: "food",
   database_id: "cdeeb557-a46f-4c4d-91a1-0e1379fd8385",
 };
-export const FOOD_PREFLIGHT =
-  "SELECT (SELECT value FROM catalog_counters WHERE name='active_products') AS products, completed_at AS published, source_complete AS complete FROM ingestion_runs WHERE status='completed' ORDER BY completed_at DESC LIMIT 1";
-
 export function currentSource(bindings) {
   assert.ok(Array.isArray(bindings), "Current Worker bindings unavailable");
   const selector = bindings.filter((b) => b.name === "FOOD_READ_SOURCE");
@@ -21,6 +18,18 @@ export function currentSource(bindings) {
   assert.ok(selector[0].type === "plain_text" && ["http", "d1"].includes(selector[0].text), "Unexpected Food selector");
   assert.ok(selector[0].text !== "d1" || source.length === 1, "Selected D1 binding is missing");
   return selector[0].text;
+}
+
+export function validateCandidate(version, id, sha, mode) {
+  assert.match(id, /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
+  assert.match(sha, /^[a-f0-9]{40}$/);
+  assert.equal(version.id, id, "Preview version identity differs");
+  assert.equal(version.tag, sha, "Preview source revision differs");
+  assert.equal(currentSource(version.foodBindings), mode, "Preview Food selector differs");
+  const selected = version.foodBindings.filter((b) => b.name === "FOOD_READ_SOURCE");
+  assert.equal(selected.length, 1, "Candidate must declare its selected source");
+  if (mode === "http")
+    assert.ok(!version.foodBindings.some((b) => b.name === FOOD_DATABASE.binding), "HTTP rollback still has D1");
 }
 
 export function planConfig(config, mode) {
@@ -104,21 +113,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     case "config":
       await writeFile(args[1], JSON.stringify(planConfig(await json(args[1]), args[0]), null, 2) + "\n");
       break;
-    case "database": {
-      const info = await json(args[0]);
-      assert.equal(info.uuid, FOOD_DATABASE.database_id);
-      assert.equal(info.name, FOOD_DATABASE.database_name);
+    case "candidate":
+      validateCandidate(await json(args[0]), args[1], args[2], args[3]);
       break;
-    }
-    case "sql":
-      console.log(FOOD_PREFLIGHT);
-      break;
-    case "publication": {
-      const data = await json(args[0]);
-      assert.equal(data[0].success, true);
-      console.log(JSON.stringify(validatePublication(data[0].results[0])));
-      break;
-    }
     case "smoke":
       console.log(JSON.stringify(await verifyReadSurface(args[0], args[1])));
       break;

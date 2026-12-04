@@ -25,6 +25,9 @@ jq -es 'map(select(.type == "version-upload" and .worker_name == "techdata")) | 
 unset WRANGLER_OUTPUT_FILE_PATH
 candidate="$(jq -er '.version_id | select(test("^[0-9a-f-]{36}$"))' "$proof/candidate.json")"
 preview="$(jq -er --arg prefix "${candidate:0:8}-techdata." '.preview_url | select(type=="string" and startswith("https://"+$prefix) and endswith(".workers.dev"))' "$proof/candidate.json")"
+pnpm exec wrangler versions view "$candidate" --name techdata --json |
+  jq -ec '{id,tag:.annotations["workers/tag"],foodBindings:(.resources.bindings | select(type=="array") | map(select(.name=="FOOD_CATALOG_DB" or .name=="FOOD_READ_SOURCE") | {name,type,id,text}))}' > "$proof/candidate-bindings.json"
+node scripts/food-release.mjs candidate "$proof/candidate-bindings.json" "$candidate" "$GITHUB_SHA" "$FOOD_READ_MODE"
 smoke "$preview" > "$proof/food-preview.json"
 [[ "$(active_version)" == "$PREVIOUS_VERSION" ]]
 pnpm exec wrangler versions deploy "$candidate@100%" --name techdata --yes

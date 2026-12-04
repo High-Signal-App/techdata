@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { currentSource, FOOD_DATABASE, planConfig, validatePublication } from "../scripts/food-release.mjs";
+import {
+  currentSource,
+  FOOD_DATABASE,
+  planConfig,
+  validateCandidate,
+  validatePublication,
+} from "../scripts/food-release.mjs";
 
 describe("Food release source", () => {
   const selection = { name: "FOOD_READ_SOURCE", type: "plain_text", text: "d1" };
@@ -10,6 +16,23 @@ describe("Food release source", () => {
     expect(() => currentSource([selection])).toThrow();
     expect(() => currentSource([selection, { ...binding, id: "another-database" }])).toThrow();
     expect(() => currentSource([{ ...selection, text: "unknown" }])).toThrow();
+  });
+  it("holds traffic until the exact candidate source and database have been proved", () => {
+    const id = "01234567-1234-1234-1234-123456789abc",
+      sha = "b".repeat(40);
+    const exact = { id, tag: sha, foodBindings: [selection, binding] };
+    expect(() => validateCandidate(exact, id, sha, "d1")).not.toThrow();
+    for (const candidate of [
+      { ...exact, id: binding.id },
+      { ...exact, tag: "a".repeat(40) },
+      { ...exact, foodBindings: [] },
+      { ...exact, foodBindings: [{ ...selection, text: "http" }, binding] },
+      { ...exact, foodBindings: [selection, { ...binding, id: "wrong" }] },
+    ])
+      expect(() => validateCandidate(candidate, id, sha, "d1")).toThrow();
+    expect(() =>
+      validateCandidate({ id, tag: sha, foodBindings: [{ ...selection, text: "http" }] }, id, sha, "http"),
+    ).not.toThrow();
   });
   it("changes only the Food selection and binding in the completed Astro Worker", () => {
     const other = { binding: "PH_SEARCH_INDEX", database_name: "ph", database_id: "other" };
