@@ -10,12 +10,20 @@ module.exports = async function restoreContinuity({ github, context }) {
   const { owner, repo } = context.repo;
   const branch = context.payload.repository.default_branch;
   const response = await github.rest.actions.listWorkflowRuns({
-    owner, repo, workflow_id: workflow, branch, status: "success", per_page: 5,
+    owner,
+    repo,
+    workflow_id: workflow,
+    branch,
+    status: "success",
+    per_page: 5,
   });
-  const run = response.data.workflow_runs.find((candidate) =>
-    candidate.id !== context.runId && candidate.head_branch === branch &&
-    candidate.path === path && candidate.head_repository?.full_name === owner + "/" + repo &&
-    ["schedule", "workflow_dispatch"].includes(candidate.event)
+  const run = response.data.workflow_runs.find(
+    (candidate) =>
+      candidate.id !== context.runId &&
+      candidate.head_branch === branch &&
+      candidate.path === path &&
+      candidate.head_repository?.full_name === owner + "/" + repo &&
+      ["schedule", "workflow_dispatch"].includes(candidate.event),
   );
   let bytes;
   let expected;
@@ -26,7 +34,12 @@ module.exports = async function restoreContinuity({ github, context }) {
     if (matches.length !== 1) throw Error("The previous successful Food run has no unique retained continuity ledger.");
     const artifact = matches[0];
     if (!/^sha256:[0-9a-f]{64}$/.test(artifact.digest)) throw Error("Missing continuity digest.");
-    const download = await github.rest.actions.downloadArtifact({ owner, repo, artifact_id: artifact.id, archive_format: "zip" });
+    const download = await github.rest.actions.downloadArtifact({
+      owner,
+      repo,
+      artifact_id: artifact.id,
+      archive_format: "zip",
+    });
     bytes = Buffer.from(download.data);
     if (bytes.length !== artifact.size_in_bytes) throw Error("Continuity archive size differs.");
     expected = artifact.digest.slice(7);
@@ -37,7 +50,8 @@ module.exports = async function restoreContinuity({ github, context }) {
     expected = seedDigest;
     source = "original Food run 46413427863";
   }
-  if (createHash("sha256").update(bytes).digest("hex") !== expected) throw Error("Continuity archive checksum differs.");
+  if (createHash("sha256").update(bytes).digest("hex") !== expected)
+    throw Error("Continuity archive checksum differs.");
   await mkdir(".data", { recursive: true });
   await writeFile(".data/previous.zip", bytes);
   console.log("Verified continuity from " + source + " at SHA-256 " + expected);
