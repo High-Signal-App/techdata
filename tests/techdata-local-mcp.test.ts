@@ -28,6 +28,63 @@ it("loads the local MCP launcher in Node's native TypeScript mode", async () => 
   ]);
 });
 
+it("reopens the same browser view and changes its presentation through local MCP", async () => {
+  const unavailable = vi.fn(async () => {
+    throw new Error("Local layout links do not need the catalog or a hosted tool.");
+  });
+  const server = buildTechDataLocalMcp(unavailable, unavailable);
+  const client = new Client(identity);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const name = "prepare_techdata_view_layout";
+  try {
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    const old = "https://data.highsignal.app/nomad?profile=nomad&view=cards&q=Lisbon&columns=name%2Ccost";
+    const call = (args: NonNullable<CallToolRequest["params"]["arguments"]>) =>
+      client.callTool({ name, arguments: args });
+    const table = await call({
+      baseUrl: old,
+      layout: "table",
+      columns: ["name", "country", "internet_mbps"],
+    });
+    const url =
+      "https://data.highsignal.app/nomad/?columns=name%2Ccountry%2Cinternet_mbps&profile=nomad&q=Lisbon&view=table";
+    expect(table.structuredContent).toEqual({
+      url,
+      collection: "/nomad/",
+      layout: "table",
+      availableLayouts: ["auto", "cards", "table"],
+      requestedColumns: ["name", "country", "internet_mbps"],
+    });
+    expect((await call({ baseUrl: url })).structuredContent).toEqual(table.structuredContent);
+    expect((await call({ baseUrl: url, layout: "auto", columns: null })).structuredContent).toMatchObject({
+      url: "https://data.highsignal.app/nomad/?profile=nomad&q=Lisbon",
+      layout: "auto",
+      requestedColumns: null,
+    });
+    expect(
+      (await call({ baseUrl: "/podcasts/claims/?type=forecast&view=table", layout: "quotes" })).structuredContent,
+    ).toMatchObject({
+      url: "https://data.highsignal.app/podcasts/claims/?type=forecast",
+      layout: "quotes",
+    });
+    for (const args of [
+      { baseUrl: "https://example.test/nomad/" },
+      { baseUrl: "//example.test/nomad/" },
+      { baseUrl: "/api/nomad/places" },
+      { baseUrl: "/ph/", layout: "cards" },
+      { baseUrl: "/food/recipes/", columns: ["title"] },
+      { baseUrl: "/nomad/", columns: ["name", "name"] },
+    ]) {
+      expect((await call(args)).isError).toBe(true);
+    }
+    expect(unavailable).not.toHaveBeenCalled();
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
 it("compares exact public records with per-record provenance and isolated lookup failures", async () => {
   const bytes = await readFile(path);
   const open = () =>
@@ -309,6 +366,7 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
       "export_full_product_hunt_catalog",
       "export_product_hunt_research_trace",
       "compare_techdata_records",
+      "prepare_techdata_view_layout",
     ]);
     expect(open).not.toHaveBeenCalled();
     const exportTrace = () => client.callTool({ name: "export_product_hunt_research_trace", arguments: {} });
@@ -494,6 +552,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
       "export_full_product_hunt_catalog",
       "export_product_hunt_research_trace",
       "compare_techdata_records",
+      "prepare_techdata_view_layout",
     ]);
     expect(recovered.listTools).toHaveBeenNthCalledWith(2, { cursor: "page-two" }, { timeout: 10_000 });
     await expect(client.callTool({ name: "search_techdata", arguments: {} })).rejects.toMatchObject({
@@ -511,6 +570,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
       "export_full_product_hunt_catalog",
       "export_product_hunt_research_trace",
       "compare_techdata_records",
+      "prepare_techdata_view_layout",
     ]);
     expect(connect).toHaveBeenCalledTimes(3);
     expect(malformed.listTools).toHaveBeenCalledTimes(2);
