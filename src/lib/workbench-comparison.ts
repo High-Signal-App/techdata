@@ -103,7 +103,7 @@ export const definitions = {
 } as const;
 
 const paths = Object.keys(definitions) as (keyof typeof definitions)[];
-const recordRef = z.strictObject({
+export const workbenchRecordRef = z.strictObject({
   collection: z.enum(paths).describe("TechData collection path, as in a Workbench search result."),
   id: z
     .string()
@@ -114,8 +114,8 @@ const recordRef = z.strictObject({
       "Exact record ID from discovery. Use DOI, arXiv ID, or exact title for cited works; exact name for authors.",
     ),
 });
-export const workbenchComparisonInput = z.strictObject({ records: z.array(recordRef).min(2).max(8) });
-export type Ref = z.infer<typeof recordRef>;
+export const workbenchComparisonInput = z.strictObject({ records: z.array(workbenchRecordRef).min(2).max(8) });
+export type Ref = z.infer<typeof workbenchRecordRef>;
 
 type JsonObject = Record<string, unknown>;
 type SourceLink = { label: string; url: string };
@@ -263,7 +263,7 @@ function nutritionFacts(collection: Ref["collection"], row: JsonObject) {
   return undefined;
 }
 
-function comparisonRecord(ref: Ref, result: Resolved) {
+export function comparisonRecord(ref: Ref, result: Resolved) {
   const definition = definitions[ref.collection];
   const row = "nested" in definition ? object(result.item[definition.nested]) : result.item;
   const title = shortText(row?.[definition.title], 16_000);

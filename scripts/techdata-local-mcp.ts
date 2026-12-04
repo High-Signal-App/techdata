@@ -16,8 +16,9 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { createResearchTrace, type ResearchEventInput } from "../src/lib/research-trace-core.ts";
-import { compareWorkbenchRecords, workbenchCompareTool } from "./techdata-local-compare.ts";
+import { compareWorkbenchRecords, loadWorkbenchPin, workbenchCompareTool } from "./techdata-local-compare.ts";
 import { type LocalProductHunt, openLocalProductHunt } from "./techdata-local-product-hunt.ts";
+import { editWorkbenchTray, workbenchTrayTool } from "./techdata-local-tray.ts";
 import { prepareWorkbenchViewLayout, workbenchViewLayoutTool } from "./techdata-local-view-layout.ts";
 import {
   mergeLocalProductHuntSearch,
@@ -78,6 +79,7 @@ const localTools: Tool[] = [
   },
   workbenchCompareTool,
   workbenchViewLayoutTool,
+  workbenchTrayTool,
 ];
 
 function productHuntQuery({ q, categories, hasWebsite, sort, descending }: z.output<typeof filters>) {
@@ -211,19 +213,20 @@ export function buildTechDataLocalMcp(
     }
   });
 
+  const lookupPublicRecord = (name: string, args: Record<string, string | boolean>, signal: AbortSignal) =>
+    withHosted((client) =>
+      client.callTool({ name, arguments: args }, CallToolResultSchema, { ...requestOptions, signal }),
+    );
+
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
     if (params.name === workbenchViewLayoutTool.name) return prepareWorkbenchViewLayout(params.arguments);
     if (params.name === workbenchCompareTool.name) {
-      return await compareWorkbenchRecords(
+      return await compareWorkbenchRecords(params.arguments, lookupPublicRecord, getCatalog, signal);
+    }
+    if (params.name === workbenchTrayTool.name) {
+      return await editWorkbenchTray(
         params.arguments,
-        (name, args, comparisonSignal) =>
-          withHosted((client) =>
-            client.callTool({ name, arguments: args }, CallToolResultSchema, {
-              ...requestOptions,
-              signal: comparisonSignal,
-            }),
-          ),
-        getCatalog,
+        (ref, lookupSignal) => loadWorkbenchPin(ref, lookupPublicRecord, getCatalog, lookupSignal),
         signal,
       );
     }
