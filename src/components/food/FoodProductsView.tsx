@@ -81,7 +81,7 @@ export default function FoodProductsView({ initial, date }: { initial: FoodEnvel
   const [live, setLive] = React.useState(false);
   const beginLive = React.useCallback(() => {
     setLive(true);
-    window.dispatchEvent(new Event("techdata:food-read"));
+    window.dispatchEvent(new Event("techdata:source-read"));
   }, []);
   const [q, setQ] = useUrlParam("q");
   const [category, setCategory] = useUrlParam("category");

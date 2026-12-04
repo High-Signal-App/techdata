@@ -80,6 +80,6 @@ await writeFile(headerPath, headerRules.join("\n"));
 
 const config = JSON.parse(await readFile(configPath, "utf8"));
 assert.ok(Array.isArray(config.assets?.run_worker_first), "Expected TechData's existing path-based asset routing");
-config.assets.run_worker_first = config.assets.run_worker_first.filter((path) => path !== "/*.md" && !paths.has(path));
+config.assets.run_worker_first = config.assets.run_worker_first.filter((path) => path !== "/" && path !== "/*.md" && !paths.has(path));
 await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`);
 console.log(`Published ${paths.size} discovery assets through Cloudflare's asset router.`);

@@ -63,8 +63,8 @@ const canonical = pageCanonical(Astro.url.pathname, noindex);
         tracker.dataset.endpoint = "https://ingest.sassmaker.com/v1/browser";
         document.head.appendChild(tracker);
         };
-        if (/^\/food\/(products|recipes)\/?$/.test(location.pathname)) {
-          window.addEventListener("techdata:food-read", installTracker, { once: true });
+        if (location.pathname === "/" || /^\/food\/(products|recipes)\/?$/.test(location.pathname)) {
+          window.addEventListener("techdata:source-read", installTracker, { once: true });
         } else installTracker();
       }
     </script>

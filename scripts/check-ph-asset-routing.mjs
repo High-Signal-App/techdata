@@ -17,7 +17,9 @@ const routes = new Map([
 ]);
 routes.set("/food/products/", 200);
 routes.set("/food/recipes/", 200);
+routes.set("/", 200);
 const discovery = [
+  "/index.md",
   "/food/products.md",
   "/food/recipes.md",
   "/robots.txt",
