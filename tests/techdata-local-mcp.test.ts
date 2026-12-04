@@ -138,8 +138,21 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
       "search_full_product_hunt_catalog",
       "get_full_product_hunt_product",
       "export_full_product_hunt_catalog",
+      "export_product_hunt_research_trace",
     ]);
     expect(open).not.toHaveBeenCalled();
+    const exportTrace = () => client.callTool({ name: "export_product_hunt_research_trace", arguments: {} });
+    expect((await exportTrace()).structuredContent).toMatchObject({
+      schemaVersion: 1,
+      workflow: "producthunt_catalog",
+      events: [],
+      complete: true,
+    });
+    const rejectedTrace = await client.callTool({
+      name: "export_product_hunt_research_trace",
+      arguments: { path: "/arbitrary/trace.json" },
+    });
+    expect(rejectedTrace.isError).toBe(true);
     expect(client.getServerCapabilities()?.tools?.listChanged).toBe(true);
     const forwardChange = upstream.setNotificationHandler.mock.calls[0]?.[1] as () => Promise<void>;
     await forwardChange();
@@ -198,6 +211,22 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
     expect(invalidExport.isError).toBe(true);
     await expectCatalogExport(client, { hasWebsite: true }, data.total, data.rows[0].slug);
     await expectCatalogExport(client, { q: "no-such-techdata-fixture-slug" }, 0);
+    const trace = await exportTrace();
+    const snapshot = trace.structuredContent as { events: { type: string; occurredAt: string }[] };
+    expect(snapshot.events.map(({ occurredAt: _occurredAt, ...event }) => event)).toEqual([
+      { type: "stage_failed", stage: "full_catalog_load" },
+      { type: "full_catalog_ready" },
+      { type: "search_result", queryPresent: false, filtersActive: true, resultCount: data.total },
+      { type: "result_selected" },
+      { type: "detail_inspected" },
+      { type: "export_prepared", rowCount: data.total },
+      { type: "download_requested", format: "json" },
+      { type: "export_prepared", rowCount: 0 },
+      { type: "download_requested", format: "json" },
+    ]);
+    expect(trace.content).toEqual([{ type: "text", text: JSON.stringify(snapshot) }]);
+    expect(JSON.stringify(snapshot)).not.toContain("no-such-techdata-fixture-slug");
+    expect(JSON.stringify(snapshot)).not.toContain("arbitrary/output.json");
     expect(open).toHaveBeenCalledTimes(2);
     expect(upstream.callTool).toHaveBeenCalledOnce();
   } finally {
@@ -293,6 +322,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
       "search_full_product_hunt_catalog",
       "get_full_product_hunt_product",
       "export_full_product_hunt_catalog",
+      "export_product_hunt_research_trace",
     ]);
     expect(recovered.listTools).toHaveBeenNthCalledWith(2, { cursor: "page-two" }, { timeout: 10_000 });
     await expect(client.callTool({ name: "search_techdata", arguments: {} })).rejects.toMatchObject({
@@ -308,6 +338,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
       "search_full_product_hunt_catalog",
       "get_full_product_hunt_product",
       "export_full_product_hunt_catalog",
+      "export_product_hunt_research_trace",
     ]);
     expect(connect).toHaveBeenCalledTimes(3);
     expect(malformed.listTools).toHaveBeenCalledTimes(2);

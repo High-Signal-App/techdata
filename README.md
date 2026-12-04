@@ -426,3 +426,5 @@ Pass paths relative to a TechData working directory or use absolute paths for th
 Set `includeProductHunt: true` on `search_techdata` without a collection filter to include results from the pinned local snapshot. The existing search tool merges and ranks both sources, returns each collection's status, and reports the snapshot's revision separately.
 
 `export_full_product_hunt_catalog` applies the same filters and sort as search and writes all matching rows into a private temporary directory on the machine running the MCP. It returns the absolute path, record count, size, and provenance. An unfiltered export includes the complete snapshot. Copy the file to a durable location if you need to keep it.
+
+`export_product_hunt_research_trace` returns the browser workbench’s trace JSON for full-catalog requests in this MCP connection. It records stages, counts, and timestamps in memory. The trace excludes search text, record identities, and local file paths.

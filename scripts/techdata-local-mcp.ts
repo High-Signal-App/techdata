@@ -15,6 +15,7 @@ import {
   ToolListChangedNotificationSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { createResearchTrace, type ResearchEventInput } from "../src/lib/research-trace-core.ts";
 import { type LocalProductHunt, openLocalProductHunt } from "./techdata-local-product-hunt.ts";
 import {
   mergeLocalProductHuntSearch,
@@ -30,6 +31,8 @@ const identity = { name: "techdata", version: "1.0.0" };
 const searchTool = "search_full_product_hunt_catalog";
 const recordTool = "get_full_product_hunt_product";
 const exportTool = "export_full_product_hunt_catalog";
+const traceTool = "export_product_hunt_research_trace";
+const traceInput = z.strictObject({});
 
 const filters = z.strictObject({
   q: z.string().trim().max(120).optional(),
@@ -63,6 +66,13 @@ const localTools: Tool[] = [
       "Write every matching public Product Hunt row with source attribution to a new local JSON file. Returns its local path, record count and size. The export uses the same filters and ordering as the TechData workbench.",
     inputSchema: z.toJSONSchema(filters, { io: "input" }) as Tool["inputSchema"],
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: traceTool,
+    description:
+      "Export the current local Product Hunt research session as the same versioned trace JSON used by the browser. It contains only stages, counts and times for full-catalog operations in this connection.",
+    inputSchema: z.toJSONSchema(traceInput, { io: "input" }) as Tool["inputSchema"],
+    annotations,
   },
 ];
 
@@ -111,15 +121,33 @@ export function buildTechDataLocalMcp(
   });
   // Forward the hosted tool schemas without re-declaring their inputs.
   const { server } = app;
+  const trace = createResearchTrace(() => "");
   let catalog: Promise<LocalProductHunt> | undefined;
   let hosted: Promise<HostedTools> | undefined;
   const getCatalog = () => {
-    catalog ??= openCatalog().catch((error) => {
-      catalog = undefined;
-      throw error;
-    });
+    catalog ??= openCatalog()
+      .then((value) => {
+        trace.record({ type: "full_catalog_ready" });
+        return value;
+      })
+      .catch((error) => {
+        catalog = undefined;
+        trace.record({ type: "stage_failed", stage: "full_catalog_load" });
+        throw error;
+      });
     return catalog;
   };
+
+  type FailureStage = Extract<ResearchEventInput, { type: "stage_failed" }>["stage"];
+  async function runResearchQuery<T>(stage: FailureStage, run: (catalog: LocalProductHunt) => Promise<T>) {
+    const catalog = await getCatalog();
+    try {
+      return await run(catalog);
+    } catch (error) {
+      trace.record({ type: "stage_failed", stage });
+      throw error;
+    }
+  }
   const getHosted = () => {
     if (hosted) return hosted;
     const pending: Promise<HostedTools> = connect()
@@ -180,12 +208,26 @@ export function buildTechDataLocalMcp(
   });
 
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
+    if (params.name === traceTool) {
+      if (!traceInput.safeParse(params.arguments ?? {}).success) return failure("This tool takes no arguments.");
+      return result({ ...trace.getSnapshot() });
+    }
     if (params.name === searchTool) {
       const input = search.safeParse(params.arguments ?? {});
       if (!input.success) return failure("Provide valid Product Hunt filters and a page between 1 and 12000.");
       try {
         const query = productHuntQuery(input.data);
-        return result(await (await getCatalog()).search(query.filters, query.sort, input.data.page - 1));
+        const value = await runResearchQuery("search_query", (catalog) =>
+          catalog.search(query.filters, query.sort, input.data.page - 1),
+        );
+        const { q, categories, hasWebsite } = input.data;
+        trace.record({
+          type: "search_result",
+          queryPresent: Boolean(q),
+          filtersActive: Boolean(q || categories?.length || hasWebsite !== undefined),
+          resultCount: value.total,
+        });
+        return result(value);
       } catch {
         return failure(
           "The local Product Hunt catalog is unavailable. Check the pinned Parquet file in the TechData setup.",
@@ -196,8 +238,11 @@ export function buildTechDataLocalMcp(
       const input = record.safeParse(params.arguments ?? {});
       if (!input.success) return failure("Provide one exact Product Hunt slug.");
       try {
-        const value = await (await getCatalog()).get(input.data.slug);
-        return value.product ? result(value) : failure("Product Hunt slug not found in the pinned catalog.");
+        const value = await runResearchQuery("detail_lookup", (catalog) => catalog.get(input.data.slug));
+        if (!value.product) return failure("Product Hunt slug not found in the pinned catalog.");
+        trace.record({ type: "result_selected" });
+        trace.record({ type: "detail_inspected" });
+        return result(value);
       } catch {
         return failure(
           "The local Product Hunt catalog is unavailable. Check the pinned Parquet file in the TechData setup.",
@@ -209,7 +254,12 @@ export function buildTechDataLocalMcp(
       if (!input.success) return failure("Provide valid Product Hunt filters and ordering.");
       const query = productHuntQuery(input.data);
       try {
-        return result(await (await getCatalog()).exportCatalog(query.filters, query.sort, signal));
+        const value = await runResearchQuery("export_prepare", (catalog) =>
+          catalog.exportCatalog(query.filters, query.sort, signal),
+        );
+        trace.record({ type: "export_prepared", rowCount: value.count });
+        trace.record({ type: "download_requested", format: "json" });
+        return result(value);
       } catch {
         return failure("The Product Hunt export could not be completed on this machine.");
       }
