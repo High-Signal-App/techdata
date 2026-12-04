@@ -4,13 +4,19 @@ import { PUBLIC_ORIGIN } from "../src/lib/site.ts";
 import { isViewPath, type ViewPath, viewUrl } from "../src/lib/views.ts";
 
 const layouts = ["auto", "cards", "table", "quotes"] as const;
+const maxViewUrlLength = 16_384;
 type Layout = (typeof layouts)[number];
 const switchable: Partial<Record<ViewPath, readonly [Layout, ...Layout[]]>> = {
   "/nomad/": ["auto", "cards", "table"],
   "/podcasts/claims/": ["quotes", "table"],
 };
 const input = z.strictObject({
-  baseUrl: z.string().trim().min(1).max(4000).describe("A public TechData workbench link or collection path."),
+  baseUrl: z
+    .string()
+    .trim()
+    .min(1)
+    .max(maxViewUrlLength)
+    .describe("A public TechData workbench link or collection path."),
   layout: z.enum(layouts).optional().describe("Presentation mode. Omit to keep the current selection."),
   columns: z
     .array(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,79}$/))
@@ -72,8 +78,10 @@ export function prepareWorkbenchViewLayout(args: unknown): CallToolResult {
 
   const selectedLayout = url.searchParams.get("view");
   const requestedColumns = url.searchParams.get("columns");
+  const href = PUBLIC_ORIGIN + viewUrl({ collection, query: url.search });
+  if (href.length > maxViewUrlLength) return failure("Shorten the view URL before adding more layout settings.");
   const structuredContent = {
-    url: PUBLIC_ORIGIN + viewUrl({ collection, query: url.search }),
+    url: href,
     collection,
     layout:
       selectedLayout && availableLayouts?.some((value) => value === selectedLayout)

@@ -75,6 +75,7 @@ it("reopens the same browser view and changes its presentation through local MCP
       { baseUrl: "/ph/", layout: "cards" },
       { baseUrl: "/food/recipes/", columns: ["title"] },
       { baseUrl: "/nomad/", columns: ["name", "name"] },
+      { baseUrl: `/nomad/?q=${"x".repeat(16_300)}`, columns: ["a".repeat(80)] },
     ]) {
       expect((await call(args)).isError).toBe(true);
     }
