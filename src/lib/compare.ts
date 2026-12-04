@@ -1,6 +1,6 @@
 import type { DataColumn } from "@saas-maker/ui/components/data-table";
 import type { Provenance } from "../adapters/types";
-import { isViewPath, type ViewPath } from "./views";
+import { isViewPath, type ViewPath } from "./views.ts";
 
 export const PINS_KEY = "techdata:pins:v1";
 export const MAX_PINS = 24;

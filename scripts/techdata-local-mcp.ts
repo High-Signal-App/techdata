@@ -16,8 +16,10 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { createResearchTrace, type ResearchEventInput } from "../src/lib/research-trace-core.ts";
+import { compareWorkbenchRecords, workbenchCompareTool } from "./techdata-local-compare.ts";
 import { type LocalProductHunt, openLocalProductHunt } from "./techdata-local-product-hunt.ts";
 import { editTechDataSavedViews, savedViewsTool } from "./techdata-local-saved-views.ts";
+import { prepareWorkbenchViewLayout, workbenchViewLayoutTool } from "./techdata-local-view-layout.ts";
 import {
   mergeLocalProductHuntSearch,
   withLocalProductHuntSearch,
@@ -76,6 +78,8 @@ const localTools: Tool[] = [
     inputSchema: z.toJSONSchema(traceInput, { io: "input" }) as Tool["inputSchema"],
     annotations,
   },
+  workbenchCompareTool,
+  workbenchViewLayoutTool,
 ];
 
 function productHuntQuery({ q, categories, hasWebsite, sort, descending }: z.output<typeof filters>) {
@@ -213,6 +217,21 @@ export function buildTechDataLocalMcp(
     if (params.name === savedViewsTool.name) {
       const response = editTechDataSavedViews(params.arguments);
       return typeof response === "string" ? failure(response) : result(response);
+    }
+    if (params.name === workbenchViewLayoutTool.name) return prepareWorkbenchViewLayout(params.arguments);
+    if (params.name === workbenchCompareTool.name) {
+      return await compareWorkbenchRecords(
+        params.arguments,
+        (name, args, comparisonSignal) =>
+          withHosted((client) =>
+            client.callTool({ name, arguments: args }, CallToolResultSchema, {
+              ...requestOptions,
+              signal: comparisonSignal,
+            }),
+          ),
+        getCatalog,
+        signal,
+      );
     }
     if (params.name === traceTool) {
       if (!traceInput.safeParse(params.arguments ?? {}).success) return failure("This tool takes no arguments.");
