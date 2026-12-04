@@ -366,7 +366,7 @@ it("round-trips a saved-view file locally and leaves the export baseline intact"
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const original = { name: "Italy", collection: "/nomad/" as const, query: "q=italy" };
   const workspace = exportSavedViews([original]);
-  const view = { name: "Plants", collection: "/food/products/", query: "columns=name,energy&q=plant&sort=energy:asc" };
+  const view = { name: "Plants", collection: "/food/products/", query: "columns=name,calories&q=plant&sort=calories:asc" };
   const run = (operation: string, args = {}) =>
     client.callTool({ name: "edit_techdata_saved_views", arguments: { operation, workspace, ...args } });
   try {
@@ -389,8 +389,8 @@ it("round-trips a saved-view file locally and leaves the export baseline intact"
     if (!selected) throw new Error("Expected an openable saved view");
     const openedUrl = new URL(selected.path, "https://data.highsignal.app");
     expect(openedUrl.pathname).toBe("/food/products/");
-    expect(openedUrl.searchParams.get("columns")).toBe("name,energy");
-    expect(openedUrl.searchParams.get("sort")).toBe("energy:asc");
+    expect(openedUrl.searchParams.get("columns")).toBe("name,calories");
+    expect(openedUrl.searchParams.get("sort")).toBe("calories:asc");
     const renamed = await run("rename", { workspace: edited, target, name: "Plant foods" });
     const renamedFile = validateSavedViewsFile(
       (renamed.structuredContent as { workspace?: unknown } | undefined)?.workspace,
