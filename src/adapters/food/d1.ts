@@ -58,7 +58,7 @@ export function createD1FoodAdapter(db: D1Database | undefined, now?: () => Date
         return searchProducts(db, value);
       }
       if (path === "/health") {
-        const [count, runs] = await db.batch([
+        const [count, runs] = await db.batch<{ value?: number; completed_at?: string; source_complete?: number }>([
           db.prepare("SELECT value FROM catalog_counters WHERE name = 'active_products'"),
           db.prepare(
             "SELECT completed_at, source_complete FROM ingestion_runs WHERE status = 'completed' ORDER BY completed_at DESC LIMIT 1",

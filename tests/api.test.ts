@@ -390,7 +390,7 @@ describe("api", () => {
     const env = { FOOD_READ_SOURCE: "d1" as const, FOOD_API_BASE: "https://unused.invalid" };
     const catalog = await direct.request("/api/collections", {}, env);
     expect(catalog.status).toBe(200);
-    const { collections } = await catalog.json();
+    const { collections } = (await catalog.json()) as { collections: unknown[] };
     expect(collections).toContainEqual(expect.objectContaining({ id: "nomad" }));
     expect(collections).toContainEqual(expect.objectContaining({ id: "food", error: expect.any(String) }));
     const search = await direct.request("/api/search?q=test&collection=food", {}, env);
