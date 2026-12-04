@@ -428,3 +428,5 @@ Set `includeProductHunt: true` on `search_techdata` without a collection filter 
 `export_full_product_hunt_catalog` applies the same filters and sort as search and writes all matching rows into a private temporary directory on the machine running the MCP. It returns the absolute path, record count, size, and provenance. An unfiltered export includes the complete snapshot. Copy the file to a durable location if you need to keep it.
 
 `export_product_hunt_research_trace` returns the browser workbench’s trace JSON for full-catalog requests in this MCP connection. It records stages, counts, and timestamps in memory. The trace excludes search text, record identities, and local file paths.
+
+`compare_techdata_records` compares two to eight exact public records from the existing Codex connection. Use each record’s workbench collection path and ID. Search first if you need an ID. Results retain each collection’s units, nutrition basis, and available source dates. The tool reports unavailable records individually and uses the pinned full snapshot for Product Hunt. It covers Nomad, Product Hunt, Food, Research Papers, and Podcasts.
