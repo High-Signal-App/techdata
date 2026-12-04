@@ -1,0 +1,4 @@
+/ph/products/*
+  Cache-Control: public, max-age=3600
+/ph/catalog/:page/
+  Cache-Control: public, max-age=3600
