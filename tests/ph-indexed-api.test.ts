@@ -10,7 +10,7 @@ database.exec(`
   CREATE TABLE ph (id INTEGER PRIMARY KEY, slug TEXT UNIQUE, name TEXT, tagline TEXT, description TEXT,
     website_url TEXT, categories TEXT, producthunt_url TEXT, searchable TEXT);
   CREATE TABLE ph_category (category TEXT, product_id INTEGER, has_website INTEGER);
-  CREATE VIRTUAL TABLE ph_fts USING fts5(searchable, content='ph', content_rowid='id', tokenize='trigram');
+  CREATE VIRTUAL TABLE ph_fts USING fts5(searchable, content='ph', content_rowid='id', tokenize='trigram', detail=none, columnsize=0);
 `);
 database
   .prepare("INSERT INTO ph_export VALUES (?, ?, ?, ?)")
@@ -20,6 +20,7 @@ for (const [id, slug, name, tagline, description, website, category] of [
   [1, "aa-career", "ÀA Career", "Résumé builder", "Draft a resume", "https://example.com", "Career"],
   [2, "b-reviewer", "B Reviewer", 'Review code "live"', "A".repeat(600), null, "Review"],
   [3, "c-career", "C Career", "Résumé coach", "Improve your biography", " ", "Career"],
+  [4, "d-decoy", "D Decoy", "Result volume", "Shared trigrams in different words", null, "Other"],
   [4005, "δύο", "Δύο", "AI catalogue", "A late short-query match", null, "Automation"],
 ] as const) {
   product.run(
@@ -66,6 +67,34 @@ describe("indexed Product Hunt API", () => {
     const literal = await app.request("/api/ph/search?q=review+%22live%22");
     const found = await literal.json<{ rows: { slug: string; description_excerpt: string }[] }>();
     expect(found.rows).toMatchObject([{ slug: "b-reviewer", description_excerpt: "A".repeat(320) }]);
+  });
+
+  it("checks the full literal term after a compact index candidate match", async () => {
+    const candidates = database
+      .prepare("SELECT rowid FROM ph_fts WHERE ph_fts MATCH ? ORDER BY rowid")
+      .all('"res" AND "esu" AND "ume"');
+    expect(candidates.map((row) => row.rowid)).toEqual([1, 3, 4]);
+    const response = await app.request("/api/ph/search?q=résumé");
+    const result = await response.json<{ rows: { slug: string }[] }>();
+    expect(result.rows.map((row) => row.slug)).toEqual(["aa-career", "c-career"]);
+  });
+
+  it("exports unabridged records and keeps cursor semantics for empty or filtered pages", async () => {
+    const first = await app.request("/api/ph/export-page?q=review&category=Review&website=no");
+    expect(first.status).toBe(200);
+    expect(await first.json()).toMatchObject({
+      rows: [{ slug: "b-reviewer", description: "A".repeat(600), categories: ["Review"] }],
+      provenance: { revision: manifest.revision },
+    });
+    const empty = await app.request("/api/ph/export-page?q=ai");
+    const page = await empty.json<{ rows: { slug: string }[]; cursor: string }>();
+    expect(page.rows).toEqual([]);
+    expect(page.cursor).toBe(`${manifest.revision}.4000`);
+    const next = await app.request(`/api/ph/export-page?${new URLSearchParams({ q: "ai", cursor: page.cursor })}`);
+    expect(await next.json()).toMatchObject({ rows: [{ slug: "δύο" }] });
+    expect((await app.request("/api/ph/export-page?limit=21")).status).toBe(400);
+    const unavailable = createApp({ nomad: unusedNomad });
+    expect((await unavailable.request("/api/ph/export-page")).status).toBe(503);
   });
 
   it("allows short terms to continue over a bounded window with no matches", async () => {
