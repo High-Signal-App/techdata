@@ -27,10 +27,12 @@ import { createPodcastsAdapter, type PodcastsAdapter, UpstreamError } from "../a
 import { createRedditAdapter, type RedditAdapter, UpstreamError as RedditUpstreamError } from "../adapters/reddit";
 import type { CollectionAdapter, CollectionSummary, Provenance, SearchHit } from "../adapters/types";
 import { searchPlaces } from "../lib/nomad-search";
-import { type CatalogProduct, phPublication } from "../lib/ph-publication";
+import { type CatalogProduct, type PublishedProduct, phPublication } from "../lib/ph-publication";
 import { communityExportColumns } from "../lib/public-reddit-view";
 import { PUBLIC_ORIGIN } from "../lib/site";
+import { compareResolvedRecords, hasDistinctRecords, workbenchComparisonInput } from "../lib/workbench-comparison";
 import { COLLECTION_CAP, GLOBAL_CAP, mergeResults, SEARCH_TIMEOUT_MS } from "../search";
+import { publicComparisonLookup } from "./comparison";
 import { queryRedditCommunities, redditCommunityRow } from "./reddit-communities";
 import { createRedditThreadRoutes } from "./reddit-threads";
 
@@ -55,6 +57,7 @@ export type AppDeps = {
   food?: (env: Env) => FoodAdapter;
   phIndex?: (env: Env) => ReturnType<typeof createIndexedPhReader> | null;
   phCatalog?: (page: string) => Promise<CatalogProduct[] | null>;
+  phPublishedProduct?: (slug: string) => Promise<PublishedProduct | null>;
   /** Per-adapter search deadline; does not change adapter fetch behaviour. */
   searchTimeoutMs?: number;
 };
@@ -528,6 +531,40 @@ export function createApp(deps: AppDeps) {
   app.get("/food/products", async (c) => c.json(await foodFor(c.env).products(new URL(c.req.url).searchParams)));
   app.get("/food/products/:id", async (c) => c.json(await foodFor(c.env).product(c.req.param("id"))));
   app.get("/food/recipes", async (c) => c.json(await foodFor(c.env).recipes(new URL(c.req.url).searchParams)));
+
+  app.get("/compare", async (c) => {
+    const raw = c.req.query("records");
+    let records: unknown;
+    try {
+      if (!raw || raw.length > 8_192) return c.json({ error: "invalid_records" }, 400);
+      records = JSON.parse(raw);
+    } catch {
+      return c.json({ error: "invalid_records" }, 400);
+    }
+    const parsed = workbenchComparisonInput.safeParse({ records });
+    if (!parsed.success || !hasDistinctRecords(parsed.data.records)) return c.json({ error: "invalid_records" }, 400);
+    const lookup = publicComparisonLookup({
+      places,
+      food: () => foodFor(c.env),
+      papers: () => papersFor(c.env),
+      podcasts: () => podcastsFor(c.env),
+      publishedProduct: deps.phPublishedProduct,
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("comparison source timed out")), 7_500);
+    });
+    try {
+      const data = await compareResolvedRecords(
+        parsed.data.records,
+        (ref) => Promise.race([lookup(ref), deadline]),
+        c.req.raw.signal,
+      );
+      return c.json({ data });
+    } finally {
+      clearTimeout(timer);
+    }
+  });
 
   /* ⌘K: parallel bounded reads; PH stays in the browser. */
   app.get("/search", async (c) => {
