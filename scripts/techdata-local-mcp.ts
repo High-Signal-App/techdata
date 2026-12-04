@@ -19,6 +19,7 @@ import { createResearchTrace, type ResearchEventInput } from "../src/lib/researc
 import { compareWorkbenchRecords, loadWorkbenchPin, workbenchCompareTool } from "./techdata-local-compare.ts";
 import { type LocalProductHunt, openLocalProductHunt } from "./techdata-local-product-hunt.ts";
 import { editWorkbenchTray, workbenchTrayTool } from "./techdata-local-tray.ts";
+import { prepareWorkbenchViewLayout, workbenchViewLayoutTool } from "./techdata-local-view-layout.ts";
 import {
   mergeLocalProductHuntSearch,
   withLocalProductHuntSearch,
@@ -77,6 +78,7 @@ const localTools: Tool[] = [
     annotations,
   },
   workbenchCompareTool,
+  workbenchViewLayoutTool,
   workbenchTrayTool,
 ];
 
@@ -217,6 +219,7 @@ export function buildTechDataLocalMcp(
     );
 
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
+    if (params.name === workbenchViewLayoutTool.name) return prepareWorkbenchViewLayout(params.arguments);
     if (params.name === workbenchCompareTool.name) {
       return await compareWorkbenchRecords(params.arguments, lookupPublicRecord, getCatalog, signal);
     }

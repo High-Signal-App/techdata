@@ -2,7 +2,7 @@ import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { MAX_PINS, type PinnedItem, pinKey } from "../src/lib/compare.ts";
 import { MAX_PIN_TRANSFER_BYTES, PIN_TRANSFER_FILENAME, parsePinTransfer } from "../src/lib/pin-transfer.ts";
-import { workbenchRecordRef } from "./techdata-local-compare.ts";
+import { workbenchRecordRef } from "../src/lib/workbench-comparison.ts";
 
 const tray = z
   .string()

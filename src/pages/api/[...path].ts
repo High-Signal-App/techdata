@@ -11,6 +11,7 @@ export const prerender = false;
 const app = createApp({
   nomad: async () => (await import("../../../public/data/nomad/cities.json")).default as unknown as Dataset,
   phCatalog: publication.catalog,
+  phPublishedProduct: publication.product,
 });
 
 export const ALL: APIRoute = ({ request, locals }) => app.fetch(request, env as Env, locals.cfContext);

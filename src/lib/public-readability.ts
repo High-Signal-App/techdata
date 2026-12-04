@@ -17,11 +17,7 @@ export const publicRoutes = (origin: string) =>
     description: publicPageCopy[path].description,
     full: !path.startsWith("/reddit/"),
   }));
-export async function publicReadability(
-  request: Request,
-  origin = new URL(request.url).origin,
-  options: { redditBase?: string } = {},
-) {
+function createReadability(origin: string, redditBase?: string) {
   const routes = publicRoutes(origin);
   const manifest = createAgentSurfaceManifest({
     name: "techdata",
@@ -47,21 +43,33 @@ export async function publicReadability(
     })),
     pages: {},
   });
-  const handler = createAgentSurfaceHandler({
+  return createAgentSurfaceHandler({
     manifest,
     listMarkdownRoutes: () => routes,
     loadMarkdown: async (path: string) => {
       const body = path.startsWith("/reddit/")
-        ? await redditMarkdown(path, { base: options.redditBase })
+        ? await redditMarkdown(path, { base: redditBase })
         : (documents as Partial<Record<PublicPath, string>>)[path as PublicPath];
       // Reddit cells are untrusted plain text; its authored source URLs are already absolute.
       if (path.startsWith("/reddit/")) return body ?? null;
       return body == null ? null : absoluteMarkdownLinks(body, new URL(path, origin).href);
     },
   });
+}
+
+// Keep the public route registry for this isolate. Live Reddit markdown is still fetched per request.
+let active: { origin: string; redditBase?: string; handle: ReturnType<typeof createReadability> } | undefined;
+export async function publicReadability(
+  request: Request,
+  origin = new URL(request.url).origin,
+  options: { redditBase?: string } = {},
+) {
+  if (!active || active.origin !== origin || active.redditBase !== options.redditBase) {
+    active = { origin, redditBase: options.redditBase, handle: createReadability(origin, options.redditBase) };
+  }
   let response: Response | null;
   try {
-    response = await handler(request);
+    response = await active.handle(request);
   } catch {
     const error = markdownResponse(
       "# Public source unavailable\n\nThe current public source could not be verified. Retry later.\n",
