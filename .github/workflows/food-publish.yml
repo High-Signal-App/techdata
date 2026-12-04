@@ -1,0 +1,341 @@
+name: Publish reviewed Food source
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_run_id:
+        description: Successful TechData Food Source sync run on main
+        required: true
+        type: string
+      expected_artifact_digest:
+        description: Reviewed source artifact digest (sha256 followed by a colon and 64 lowercase hex characters)
+        required: true
+        type: string
+      confirm_production_publication:
+        description: Type PUBLISH_REVIEWED_FOOD_TO_PRODUCTION exactly
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: food-production-publication
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      approved: ${{ steps.gate.outputs.approved }}
+    steps:
+      - name: Require explicit production publication approval
+        id: gate
+        shell: bash
+        env:
+          FOOD_PUBLICATION_READY: ${{ vars.FOOD_PUBLICATION_READY }}
+          CONFIRM_PRODUCTION_PUBLICATION: ${{ inputs.confirm_production_publication }}
+          UPSTREAM_RUN_ID: ${{ inputs.upstream_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ "$FOOD_PUBLICATION_READY" != "true" ]]; then
+            echo "::error::Food publication is inactive until the staged TechData artifact, live read paths and production credential protection are verified."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Evidence publication must be dispatched from main."
+            exit 1
+          fi
+          if [[ "$CONFIRM_PRODUCTION_PUBLICATION" != "PUBLISH_REVIEWED_FOOD_TO_PRODUCTION" ]]; then
+            echo "::error::Exact production publication confirmation was not supplied."
+            exit 1
+          fi
+          if [[ ! "$UPSTREAM_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::upstream_run_id must be a positive workflow run ID."
+            exit 1
+          fi
+          echo "approved=true" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: authorize
+    if: needs.authorize.outputs.approved == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: production
+    env:
+      UPSTREAM_RUN_ID: ${{ inputs.upstream_run_id }}
+      EXPECTED_ARTIFACT_DIGEST: ${{ inputs.expected_artifact_digest }}
+      LIVE_BASE_URL: https://data.highsignal.app/api/food
+    steps:
+      - name: Initialize durable publication evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence_dir="$RUNNER_TEMP/protein-index-publication-evidence"
+          mkdir -p "$evidence_dir"
+          echo "PUBLICATION_EVIDENCE_DIR=$evidence_dir" >> "$GITHUB_ENV"
+
+      - name: Resolve fail-closed publication route
+        id: route
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const fs = require('fs');
+            const evidenceDir = process.env.PUBLICATION_EVIDENCE_DIR;
+            const upstreamRunId = process.env.UPSTREAM_RUN_ID;
+            if (!evidenceDir) throw new Error('Publication evidence directory is not configured');
+            if (!/^[1-9][0-9]*$/.test(upstreamRunId ?? '')) throw new Error('Upstream run ID is invalid');
+            const runId = Number(upstreamRunId);
+            if (!Number.isSafeInteger(runId)) throw new Error('Upstream run ID is outside the safe integer range');
+            fs.mkdirSync(evidenceDir, { recursive: true });
+            fs.writeFileSync(`${evidenceDir}/trigger.json`, JSON.stringify({
+              runId,
+              status: 'routing',
+            }, null, 2));
+            const routes = Object.freeze({
+              'Source sync': Object.freeze({ source: 'open_food_facts', adapterVersion: 'off-bulk-v8', artifactPrefix: 'open-food-facts-snapshot' }),
+            });
+            const response = await github.rest.actions.getWorkflowRun({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: runId,
+            });
+            const run = response.data;
+            if (run.path !== '.github/workflows/food-source-sync.yml' || !['schedule', 'workflow_dispatch'].includes(run.event)) throw new Error('Expected the TechData Food source workflow');
+            if (run.conclusion !== 'success') throw new Error('Upstream run was not successful');
+            if (run.head_branch !== context.payload.repository.default_branch) throw new Error('Upstream run is not on the default branch');
+            if (run.head_repository?.full_name !== `${context.repo.owner}/${context.repo.repo}`) throw new Error('Upstream run is not from this repository');
+            if (!/^[a-f0-9]{40}$/.test(run.head_sha ?? '')) throw new Error('Upstream run does not expose an exact lowercase head SHA');
+            if (new Set([29551181430, 29552807113]).has(run.id)) throw new Error('Upstream extraction workflow run is explicitly superseded and denied');
+            const route = routes[run.name];
+            if (!route) throw new Error(`Unsupported upstream workflow: ${run.name}`);
+            const artifactName = `${route.artifactPrefix}-${run.id}`;
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: run.id,
+              per_page: 100,
+            });
+            const matches = artifacts.data.artifacts.filter((artifact) => artifact.name === artifactName && !artifact.expired);
+            if (matches.length !== 1) throw new Error(`Expected exactly one unexpired artifact named ${artifactName}`);
+            const artifact = matches[0];
+            if (artifact.digest !== process.env.EXPECTED_ARTIFACT_DIGEST) throw new Error('Reviewed artifact digest does not match');
+            if (artifact && new Set([8395774354, 8396363821]).has(artifact.id)) {
+              throw new Error('Upstream extraction artifact is explicitly superseded and denied');
+            }
+            if (!/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || artifact.size_in_bytes <= 0) {
+              throw new Error('Upstream artifact does not expose a valid immutable digest and size');
+            }
+            core.setOutput('artifact_name', artifactName);
+            core.setOutput('expected_source', route.source);
+            core.setOutput('expected_adapter_version', route.adapterVersion);
+            core.setOutput('artifact_id', String(artifact.id));
+            core.setOutput('artifact_digest', artifact.digest);
+            core.setOutput('artifact_bytes', String(artifact.size_in_bytes));
+            core.setOutput('upstream_workflow', run.name);
+            core.setOutput('upstream_head_sha', run.head_sha);
+            core.setOutput('upstream_head_branch', run.head_branch);
+            core.setOutput('upstream_repository', run.head_repository.full_name);
+            fs.writeFileSync(`${evidenceDir}/trigger.json`, JSON.stringify({
+              workflow: run.name,
+              runId: run.id,
+              headSha: run.head_sha,
+              headBranch: run.head_branch,
+              artifact: artifactName,
+              artifactId: artifact.id,
+              artifactDigest: artifact.digest,
+              artifactBytes: artifact.size_in_bytes,
+              expectedSource: route.source,
+              expectedAdapterVersion: route.adapterVersion,
+              publisherHeadSha: context.sha,
+              status: 'routed',
+            }, null, 2));
+
+      - name: Check out pinned public Food importer
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: Significant-Hobbies/food
+          ref: 0305f118506486ab3813fde90f3579ef5fa5ddeb
+          persist-credentials: false
+
+      - name: Check out the owning TechData workflow
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: .techdata-ops
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Require current publisher and upstream ancestry
+        shell: bash
+        env:
+          PUBLISHER_HEAD_SHA: ${{ github.sha }}
+          UPSTREAM_HEAD_SHA: ${{ steps.route.outputs.upstream_head_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "0305f118506486ab3813fde90f3579ef5fa5ddeb"
+          test "$(git -C .techdata-ops rev-parse HEAD)" = "$PUBLISHER_HEAD_SHA"
+          git -C .techdata-ops merge-base --is-ancestor "$UPSTREAM_HEAD_SHA" "$PUBLISHER_HEAD_SHA"
+          git apply --check .techdata-ops/scripts/food-publication/publication-owner.patch
+          git apply .techdata-ops/scripts/food-publication/publication-owner.patch
+          test -f migrations/0009_extraction_outcome_ledger.sql
+          grep -F -- "validateAutomaticPublicationSnapshot" scripts/sync.ts >/dev/null
+          grep -F -- "--skip-migrations" scripts/sync.ts >/dev/null
+          grep -F -- "applyEvidenceDecisions: !automatic" scripts/sync.ts >/dev/null
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Download exact upstream artifact
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          ARTIFACT_ID: ${{ steps.route.outputs.artifact_id }}
+        with:
+          script: |
+            const fs = require('fs');
+            const artifactId = Number(process.env.ARTIFACT_ID);
+            if (!Number.isSafeInteger(artifactId) || artifactId <= 0) throw new Error('Upstream artifact ID is invalid');
+            const download = await github.rest.actions.downloadArtifact({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              artifact_id: artifactId,
+              archive_format: 'zip',
+            });
+            fs.writeFileSync('.automatic-publication.zip', Buffer.from(download.data));
+
+      - name: Pin trigger and artifact evidence
+        shell: bash
+        env:
+          ARTIFACT_NAME: ${{ steps.route.outputs.artifact_name }}
+          ARTIFACT_DIGEST: ${{ steps.route.outputs.artifact_digest }}
+          ARTIFACT_BYTES: ${{ steps.route.outputs.artifact_bytes }}
+          EXPECTED_SOURCE: ${{ steps.route.outputs.expected_source }}
+          EXPECTED_ADAPTER_VERSION: ${{ steps.route.outputs.expected_adapter_version }}
+          UPSTREAM_WORKFLOW: ${{ steps.route.outputs.upstream_workflow }}
+          UPSTREAM_HEAD_SHA: ${{ steps.route.outputs.upstream_head_sha }}
+          UPSTREAM_HEAD_BRANCH: ${{ steps.route.outputs.upstream_head_branch }}
+          PUBLISHER_HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p .data/automatic "$PUBLICATION_EVIDENCE_DIR"
+          expected_digest="${ARTIFACT_DIGEST#sha256:}"
+          actual_digest="$(sha256sum .automatic-publication.zip | awk '{print $1}')"
+          actual_bytes="$(stat --format=%s .automatic-publication.zip)"
+          if [[ "$actual_digest" != "$expected_digest" ]]; then
+            echo "::error::Downloaded artifact digest differs from the immutable GitHub artifact digest."
+            exit 1
+          fi
+          if [[ "$actual_bytes" != "$ARTIFACT_BYTES" ]]; then
+            echo "::error::Downloaded artifact size differs from the immutable GitHub artifact size."
+            exit 1
+          fi
+          printf '%s  %s\n' "$actual_digest" .automatic-publication.zip > "$PUBLICATION_EVIDENCE_DIR/artifact.zip.sha256"
+          unzip -q .automatic-publication.zip -d .data/automatic
+          cd .data/automatic
+          sha256sum --check checksums.sha256
+          cd ../..
+          manifest_source="$(jq -r '.source // empty' .data/automatic/manifest.json)"
+          adapter_version="$(jq -r '.adapterVersion // empty' .data/automatic/manifest.json)"
+          if [[ "$manifest_source" != "$EXPECTED_SOURCE" ]]; then
+            echo "::error::Artifact source differs from the selected workflow family."
+            exit 1
+          fi
+          if [[ "$adapter_version" != "$EXPECTED_ADAPTER_VERSION" ]]; then
+            echo "::error::Artifact adapter version is not supported by the current publisher."
+            exit 1
+          fi
+          jq \
+            --arg workflow "$UPSTREAM_WORKFLOW" \
+            --arg runId "$UPSTREAM_RUN_ID" \
+            --arg headSha "$UPSTREAM_HEAD_SHA" \
+            --arg headBranch "$UPSTREAM_HEAD_BRANCH" \
+            --arg publisherHeadSha "$PUBLISHER_HEAD_SHA" \
+            --arg artifact "$ARTIFACT_NAME" \
+            --arg source "$EXPECTED_SOURCE" \
+            --arg adapterVersion "$EXPECTED_ADAPTER_VERSION" \
+            '. + {workflow:$workflow,runId:($runId|tonumber),headSha:$headSha,headBranch:$headBranch,publisherHeadSha:$publisherHeadSha,artifact:$artifact,expectedSource:$source,expectedAdapterVersion:$adapterVersion,status:"validated"}' \
+            "$PUBLICATION_EVIDENCE_DIR/trigger.json" > "$PUBLICATION_EVIDENCE_DIR/trigger.validated.json"
+          mv "$PUBLICATION_EVIDENCE_DIR/trigger.validated.json" "$PUBLICATION_EVIDENCE_DIR/trigger.json"
+          cp .data/automatic/manifest.json "$PUBLICATION_EVIDENCE_DIR/manifest.json"
+          cp .data/automatic/report.json "$PUBLICATION_EVIDENCE_DIR/report.json"
+          cp .data/automatic/checksums.sha256 "$PUBLICATION_EVIDENCE_DIR/checksums.sha256"
+          if [[ -f .data/automatic/decision-drift.json ]]; then
+            cp .data/automatic/decision-drift.json "$PUBLICATION_EVIDENCE_DIR/bound-decision-drift.json"
+          fi
+
+      - name: Verify the direct TechData reader before any production write
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 30 "$LIVE_BASE_URL/health" -o "$PUBLICATION_EVIDENCE_DIR/pre-health.json"
+          curl --fail --silent --show-error --max-time 30 "$LIVE_BASE_URL/products?scope=all&verification=all&pageSize=1" -o "$PUBLICATION_EVIDENCE_DIR/pre-catalog.json"
+          node .techdata-ops/scripts/food-publication/verify-live.cjs "$PUBLICATION_EVIDENCE_DIR/pre-health.json" "$PUBLICATION_EVIDENCE_DIR/pre-catalog.json"
+
+      - name: Require protected publication credentials
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::The protected production environment is missing Cloudflare publication credentials."
+            exit 1
+          fi
+
+      - name: Publish validated evidence without migrations
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ARTIFACT_NAME: ${{ steps.route.outputs.artifact_name }}
+          ARTIFACT_DIGEST: ${{ steps.route.outputs.artifact_digest }}
+          ARTIFACT_BYTES: ${{ steps.route.outputs.artifact_bytes }}
+          UPSTREAM_WORKFLOW: ${{ steps.route.outputs.upstream_workflow }}
+          UPSTREAM_HEAD_SHA: ${{ steps.route.outputs.upstream_head_sha }}
+          UPSTREAM_HEAD_BRANCH: ${{ steps.route.outputs.upstream_head_branch }}
+          UPSTREAM_REPOSITORY: ${{ steps.route.outputs.upstream_repository }}
+        run: |
+          set -euo pipefail
+          pnpm data:publish -- \
+            --input .data/automatic \
+            --remote \
+            --confirm-remote \
+            --automatic \
+            --skip-migrations \
+            --workflow-name "$UPSTREAM_WORKFLOW" \
+            --upstream-run-id "$UPSTREAM_RUN_ID" \
+            --upstream-head-sha "$UPSTREAM_HEAD_SHA" \
+            --upstream-head-branch "$UPSTREAM_HEAD_BRANCH" \
+            --upstream-repository "$UPSTREAM_REPOSITORY" \
+            --artifact-name "$ARTIFACT_NAME" \
+            --artifact-digest "$ARTIFACT_DIGEST" \
+            --artifact-bytes "$ARTIFACT_BYTES" \
+            2>&1 | tee "$PUBLICATION_EVIDENCE_DIR/publication.log"
+
+      - name: Verify live API after publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 30 "$LIVE_BASE_URL/health" -o "$PUBLICATION_EVIDENCE_DIR/live-health.json"
+          curl --fail --silent --show-error --max-time 30 "$LIVE_BASE_URL/products?scope=all&verification=all&sort=protein_density&page=1&pageSize=1" -o "$PUBLICATION_EVIDENCE_DIR/live-catalog.json"
+          node .techdata-ops/scripts/food-publication/verify-live.cjs "$PUBLICATION_EVIDENCE_DIR/live-health.json" "$PUBLICATION_EVIDENCE_DIR/live-catalog.json"
+          jq -n --arg completedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{status:"success",completedAt:$completedAt}' > "$PUBLICATION_EVIDENCE_DIR/result.json"
+
+      - name: Upload durable publication evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: manual-publication-evidence-${{ inputs.upstream_run_id }}-${{ github.run_id }}
+          retention-days: 90
+          if-no-files-found: error
+          path: ${{ env.PUBLICATION_EVIDENCE_DIR }}/
