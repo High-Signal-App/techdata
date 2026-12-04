@@ -16,6 +16,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { createResearchTrace, type ResearchEventInput } from "../src/lib/research-trace-core.ts";
+import { compareWorkbenchRecords, workbenchCompareTool } from "./techdata-local-compare.ts";
 import { type LocalProductHunt, openLocalProductHunt } from "./techdata-local-product-hunt.ts";
 import {
   mergeLocalProductHuntSearch,
@@ -74,6 +75,7 @@ const localTools: Tool[] = [
     inputSchema: z.toJSONSchema(traceInput, { io: "input" }) as Tool["inputSchema"],
     annotations,
   },
+  workbenchCompareTool,
 ];
 
 function productHuntQuery({ q, categories, hasWebsite, sort, descending }: z.output<typeof filters>) {
@@ -208,6 +210,20 @@ export function buildTechDataLocalMcp(
   });
 
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
+    if (params.name === workbenchCompareTool.name) {
+      return await compareWorkbenchRecords(
+        params.arguments,
+        (name, args, comparisonSignal) =>
+          withHosted((client) =>
+            client.callTool({ name, arguments: args }, CallToolResultSchema, {
+              ...requestOptions,
+              signal: comparisonSignal,
+            }),
+          ),
+        getCatalog,
+        signal,
+      );
+    }
     if (params.name === traceTool) {
       if (!traceInput.safeParse(params.arguments ?? {}).success) return failure("This tool takes no arguments.");
       return result({ ...trace.getSnapshot() });

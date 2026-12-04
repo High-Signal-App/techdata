@@ -1,7 +1,9 @@
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile, rmdir, stat, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import {
@@ -16,6 +18,173 @@ import { openLocalProductHunt } from "../scripts/techdata-local-product-hunt";
 
 const path = fileURLToPath(new URL("./fixtures/ph/sample.parquet", import.meta.url));
 const identity = { name: "techdata-fixture-consumer", version: "1.0.0" };
+
+it("loads the local MCP launcher in Node's native TypeScript mode", async () => {
+  const launcher = new URL("../scripts/techdata-local-mcp.ts", import.meta.url);
+  await promisify(execFile)(process.execPath, [
+    "--input-type=module",
+    "-e",
+    `await import(${JSON.stringify(launcher.href)});`,
+  ]);
+});
+
+it("compares exact public records with per-record provenance and isolated lookup failures", async () => {
+  const bytes = await readFile(path);
+  const open = () =>
+    openLocalProductHunt(path, {
+      bytes: bytes.length,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+      records: 2_000,
+    });
+  const when = "2026-09-07T00:00:00.000Z";
+  const source = {
+    source: "Nomads.com",
+    sourceUrl: "https://nomads.com/",
+    via: "Nomad Atlas snapshot",
+    viaUrl: "https://nomad.significanthobbies.com/",
+    collectedAt: when,
+    revision: "fixture-revision",
+  };
+  const callTool = vi.fn(async ({ name, arguments: args }: CallToolRequest["params"]) => {
+    if (args?.id === "missing") throw new Error("not a user-facing error");
+    let item: Record<string, unknown> = {};
+    if (name === "get_nomad_place") {
+      item = {
+        slug: args?.slug === "wrong" ? "another-record" : args?.slug,
+        name: "Rome",
+        country: "Italy",
+        cost_for_nomad_usd_per_month: 0,
+        overall_score: null,
+      };
+    } else if (name === "get_food_product") {
+      item = {
+        id: args?.id,
+        name: "Fixture Drink",
+        brand: "Fixture",
+        nutrition: { basis: "per_100ml", proteinGrams: 0, observedAt: when },
+        provenance: [
+          {
+            field: "nutrition.protein_grams_per_100ml",
+            selected: true,
+            observedAt: when,
+            source: "manufacturer",
+            evidenceUrl: "https://publisher.example/nutrition",
+          },
+          { field: "identity.internal", selected: true, observedAt: when },
+        ],
+      };
+    } else if (name === "get_podcast_claim") {
+      item = {
+        claim: {
+          id: args?.id,
+          assertion: "A public statement",
+          personName: "unverified name",
+          personSlug: "unverified slug",
+          attributionStatus: "speaker_unverified",
+          timestampS: 0,
+        },
+        evidence: [{ privateDetail: "excluded from comparison" }],
+      };
+    }
+    return {
+      structuredContent: {
+        ok: true,
+        tool: name,
+        generatedAt: "2026-12-04T11:00:00.000Z",
+        item,
+        provenance: [{ label: "TechData", url: "https://data.highsignal.app/" }],
+        ...(name === "get_nomad_place" ? { sourceEvidence: { provenance: source } } : {}),
+      },
+      content: [],
+    };
+  });
+  const server = buildTechDataLocalMcp(open, async () => ({
+    listTools: async () => ({ tools: [] }),
+    callTool,
+    close: async () => {},
+    setNotificationHandler: () => {},
+  }));
+  const client = new Client(identity);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    const compare = (records: unknown[]) =>
+      client.callTool({ name: "compare_techdata_records", arguments: { records } });
+    const nomad = { collection: "/nomad/", id: "rome-italy" };
+    const food = { collection: "/food/products/", id: "prd_8fca52d81e3efe65fc331f06" };
+    expect((await compare([nomad, nomad])).isError).toBe(true);
+    expect(callTool).not.toHaveBeenCalled();
+
+    const localCatalog = await client.callTool({ name: "search_full_product_hunt_catalog", arguments: {} });
+    const first = localCatalog.structuredContent as { rows: { slug: string }[] };
+    const result = await compare([
+      nomad,
+      { collection: "/ph/", id: first.rows[0].slug },
+      food,
+      { collection: "/podcasts/claims/", id: "first-claim" },
+      { collection: "/papers/", id: "missing" },
+      { collection: "/nomad/", id: "wrong" },
+    ]);
+    expect(result.structuredContent).toMatchObject({
+      comparable: true,
+      groups: [
+        {
+          collection: "/nomad/",
+          records: [
+            {
+              id: "rome-italy",
+              href: "/nomad/?place=rome-italy",
+              fields: { country: "Italy", cost_for_nomad_usd_per_month: 0 },
+              capture: { collectedAt: when, revision: "fixture-revision" },
+            },
+          ],
+        },
+        {
+          collection: "/ph/",
+          records: [{ id: first.rows[0].slug, capture: { revision: "catalog-state-2026-10-10" } }],
+        },
+        {
+          collection: "/food/products/",
+          records: [
+            {
+              nutrition: { basis: "per_100ml", proteinGrams: 0, observedAt: when },
+              fieldEvidence: [{ field: "nutrition.protein_grams_per_100ml", observedAt: when }],
+            },
+          ],
+        },
+        {
+          collection: "/podcasts/claims/",
+          records: [{ fields: { speaker: "unverified speaker", timestampS: 0 } }],
+        },
+      ],
+      unavailable: [
+        { collection: "/papers/", id: "missing", reason: "unavailable" },
+        { collection: "/nomad/", id: "wrong", reason: "invalid_source_response" },
+      ],
+    });
+    const responseText = JSON.stringify(result.structuredContent);
+    for (const excluded of [
+      "unverified name",
+      "unverified slug",
+      "overall_score",
+      "excluded from comparison",
+      "identity.internal",
+      "not a user-facing error",
+    ]) {
+      expect(responseText).not.toContain(excluded);
+    }
+    expect(callTool).toHaveBeenCalledWith(
+      { name: "get_podcast_claim", arguments: { id: "first-claim", context: false } },
+      expect.anything(),
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+    expect(callTool.mock.calls.map(([request]) => request.name)).not.toContain("get_product_hunt_product");
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
 
 it("adds local Product Hunt to the existing workbench search only when requested", async () => {
   const bytes = await readFile(path);
@@ -139,6 +308,7 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
       "get_full_product_hunt_product",
       "export_full_product_hunt_catalog",
       "export_product_hunt_research_trace",
+      "compare_techdata_records",
     ]);
     expect(open).not.toHaveBeenCalled();
     const exportTrace = () => client.callTool({ name: "export_product_hunt_research_trace", arguments: {} });
@@ -323,6 +493,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
       "get_full_product_hunt_product",
       "export_full_product_hunt_catalog",
       "export_product_hunt_research_trace",
+      "compare_techdata_records",
     ]);
     expect(recovered.listTools).toHaveBeenNthCalledWith(2, { cursor: "page-two" }, { timeout: 10_000 });
     await expect(client.callTool({ name: "search_techdata", arguments: {} })).rejects.toMatchObject({
@@ -339,6 +510,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
       "get_full_product_hunt_product",
       "export_full_product_hunt_catalog",
       "export_product_hunt_research_trace",
+      "compare_techdata_records",
     ]);
     expect(connect).toHaveBeenCalledTimes(3);
     expect(malformed.listTools).toHaveBeenCalledTimes(2);
