@@ -5,7 +5,6 @@ import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 
-const site = "https://data.highsignal.app";
 const productId = /^[A-Za-z0-9_-]{1,120}$/;
 const maxFiles = 100_000;
 const maxBytes = 25 * 1024 * 1024;
@@ -20,12 +19,7 @@ const headers = [
   "  Content-Type: text/markdown; charset=utf-8",
   "",
 ].join("\n");
-const redirects = [
-  `/ ${site}/food/products/ 301`,
-  `/products ${site}/food/products/ 301`,
-  `/recipes ${site}/food/recipes/ 301`,
-  "",
-].join("\n");
+const redirects = ["/ /archive/ 301", "/products /archive/ 301", "/recipes /archive/recipes/ 301", ""].join("\n");
 
 async function checkRule(path, contents = null) {
   const existing = await readFile(path, "utf8").catch((error) => {
@@ -81,8 +75,11 @@ export async function prepareFoodArchive(assetDirectory, productsFile, configPat
     assert.deepEqual(JSON.parse(json), product, `Archived JSON differs for ${id}`);
   }
   assert.equal(products.size, expectedProducts, "Food archive count differs from the source inventory");
-  // The prebuilt source has no routing rules. Give the two collection entry points
-  // a static exit to TechData. An unknown path terminates at the asset service.
+  // Keep the old entry points inside the static archive so following a redirect
+  // cannot trigger live data loading. An unknown path terminates at the asset service.
+  for (const entry of ["archive/index.html", "archive/recipes/index.html"]) {
+    assert.ok((await stat(resolve(assetDirectory, entry))).isFile(), `Missing archive entry page ${entry}`);
+  }
   await checkRule(resolve(assetDirectory, "_worker.js"));
   await checkRule(resolve(assetDirectory, "_routes.json"));
   const hadHeaders = await checkRule(resolve(assetDirectory, "_headers"), headers);

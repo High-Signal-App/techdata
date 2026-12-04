@@ -18,6 +18,8 @@ async function fixture() {
   const input = join(root, "products.jsonl");
   const config = join(root, "wrangler.json");
   for (const [path, body] of [
+    ["archive/index.html", html],
+    ["archive/recipes/index.html", html],
     ["products/test-food/index.html", html],
     ["products/test-food.md", markdown],
     ["api/products/test-food.md", markdown],
@@ -64,7 +66,8 @@ it("serves archived product files and missing pages using Cloudflare's asset rou
     }
     const root = await fetch(url, { redirect: "manual" });
     expect(root.status).toBe(301);
-    expect(root.headers.get("location")).toBe("https://data.highsignal.app/food/products/");
+    expect(new URL(root.headers.get("location") ?? "", url).pathname).toBe("/archive/");
+    expect(await (await fetch(url)).text()).toBe(html);
     expect((await fetch(new URL("/products/absent", url))).status).toBe(404);
     expect((await fetch(new URL("/api/products?q=foo", url))).status).toBe(404);
   } finally {
