@@ -6,7 +6,15 @@ import { createAppHealthClient } from "@saas-maker/app-health";
 import { honoMiddleware } from "@saas-maker/app-health/hono";
 import { toCSV, toJSON } from "@saas-maker/ui/lib/export";
 import { Hono } from "hono";
-import { createFoodAdapter, type FoodAdapter, FoodUpstreamError } from "../adapters/food";
+import {
+  createFoodAdapter,
+  FOOD_API_BASE,
+  FOOD_DIRECT_VIA,
+  FOOD_SITE,
+  type FoodAdapter,
+  FoodUpstreamError,
+} from "../adapters/food";
+import { createD1FoodAdapter, FOOD_DIRECT_BASE } from "../adapters/food/d1";
 import { nomadProvenance, nomadSummary } from "../adapters/nomad/meta";
 import {
   COMPARE_METRICS,
@@ -44,6 +52,8 @@ export type Env = {
   REDDIT_INSIGHTS_API_BASE?: string;
   RESEARCH_PAPERS_BASE?: string;
   FOOD_API_BASE?: string;
+  FOOD_CATALOG_DB?: D1Database;
+  FOOD_READ_SOURCE?: "http" | "d1";
   DATA?: R2Bucket;
   PH_SEARCH_INDEX?: D1Database;
 };
@@ -133,6 +143,9 @@ export function createApp(deps: AppDeps) {
   const foodFor =
     deps.food ??
     ((env: Env) => {
+      if (env?.FOOD_READ_SOURCE === "d1") {
+        return createD1FoodAdapter(env.FOOD_CATALOG_DB);
+      }
       const base = env?.FOOD_API_BASE ?? undefined;
       const key = base ?? "default";
       let adapter = foodAdapters.get(key);
@@ -630,9 +643,9 @@ export function createApp(deps: AppDeps) {
             }),
         provenance: source(
           "Significant Hobbies Food",
-          "https://food.significanthobbies.com",
-          "public API",
-          `${c.env?.FOOD_API_BASE ?? "https://food.significanthobbies.com/api"}/products`,
+          FOOD_SITE,
+          c.env?.FOOD_READ_SOURCE === "d1" ? FOOD_DIRECT_VIA : "public API",
+          `${c.env?.FOOD_READ_SOURCE === "d1" ? FOOD_DIRECT_BASE : (c.env?.FOOD_API_BASE ?? FOOD_API_BASE)}/products`,
         ),
       },
     ];

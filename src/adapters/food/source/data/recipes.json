@@ -1,0 +1,1297 @@
+{
+  "schemaVersion": 2,
+  "collectedAt": "2026-08-15T00:00:00.000Z",
+  "collection": {
+    "name": "Protein-dense vegetarian recipes",
+    "criteria": {
+      "minimumProteinGrams": 10,
+      "minimumProteinPer100Calories": 10,
+      "eggFree": true,
+      "vegetarian": true
+    }
+  },
+  "counts": {
+    "inventory": 50,
+    "foods": 45,
+    "drinks": 5
+  },
+  "recipes": [
+    {
+      "id": "minced-soya-chunks",
+      "title": "Minced Soya Chunks",
+      "publisher": "Yellow Chili's",
+      "url": "https://yellowchilis.com/high-protein-vegan-minced-meat/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "easy",
+      "indiaFitNote": "Soya chunks, onions, ginger-garlic paste, and Indian spices are widely available.",
+      "dietary": "vegan",
+      "proteinSources": ["soy-tofu-tvp"],
+      "ingredients": [
+        "soya chunks",
+        "onion",
+        "ginger-garlic paste",
+        "chilli powder",
+        "coriander powder",
+        "curry powder",
+        "cumin",
+        "turmeric",
+        "jalapeño",
+        "spring onion",
+        "oil"
+      ],
+      "nutrition": {
+        "protein": 31,
+        "calories": 305,
+        "servingBasis": "1 serving",
+        "sourceNote": "Source nutrition panel; publisher describes values as an estimate."
+      },
+      "defaultRank": 1
+    },
+    {
+      "id": "easy-tofu-scramble",
+      "title": "Easy Tofu Scramble",
+      "publisher": "The Vegan Gym",
+      "url": "https://www.thevegangym.com/the-mediocre-vegan-kitchen-recipes/easy-tofu-scramble",
+      "sourceType": "blog",
+      "format": "breakfast",
+      "indiaFit": "easy",
+      "indiaFitNote": "Uses tofu, spinach, nutritional yeast, and pantry spices.",
+      "dietary": "vegan",
+      "proteinSources": ["soy-tofu-tvp"],
+      "ingredients": [
+        "extra-firm tofu",
+        "spinach",
+        "nutritional yeast",
+        "onion powder",
+        "mustard powder",
+        "garlic powder",
+        "turmeric"
+      ],
+      "nutrition": {
+        "protein": 18,
+        "calories": 159,
+        "servingBasis": "1 of 4 servings",
+        "sourceNote": "Calories and protein are published beside the recipe."
+      },
+      "defaultRank": 2
+    },
+    {
+      "id": "high-protein-sushi-bowl",
+      "title": "High-Protein Sushi Bowl",
+      "publisher": "Amanda | FitFoodAE",
+      "url": "https://www.youtube.com/watch?v=GvBGLxiogAo",
+      "sourceType": "youtube",
+      "format": "meal",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Tofu, curd, cucumber, and cauliflower are easy; edamame and seaweed may need substitutes or a specialist store.",
+      "dietary": "vegetarian",
+      "proteinSources": ["soy-tofu-tvp", "dairy-food"],
+      "ingredients": [
+        "cauliflower rice",
+        "firm tofu",
+        "edamame",
+        "seaweed salad",
+        "cucumber",
+        "pickled ginger",
+        "cottage cheese",
+        "Greek yogurt",
+        "soy sauce",
+        "sesame oil",
+        "rice vinegar",
+        "sesame seeds"
+      ],
+      "nutrition": {
+        "protein": 40,
+        "calories": 400,
+        "servingBasis": "1 of 2 bowls",
+        "sourceNote": "Creator-published serving macros in the source video."
+      },
+      "defaultRank": 3
+    },
+    {
+      "id": "high-protein-veggie-wrap",
+      "title": "High-Protein Tofu-Chickpea Wrap",
+      "publisher": "Cooking for Peanuts",
+      "url": "https://cookingforpeanuts.com/high-protein-veggie-wrap/",
+      "sourceType": "blog",
+      "format": "meal",
+      "indiaFit": "easy",
+      "indiaFitNote": "Tofu, chickpeas, carrot, courgette, and chapati-style wraps are readily adaptable in India.",
+      "dietary": "vegan",
+      "proteinSources": ["soy-tofu-tvp", "legumes"],
+      "ingredients": [
+        "extra-firm tofu",
+        "chickpeas",
+        "onion",
+        "carrot",
+        "zucchini",
+        "parsley",
+        "lemon",
+        "tahini",
+        "whole-grain wraps",
+        "wing or Buffalo sauce"
+      ],
+      "nutrition": {
+        "protein": 30,
+        "calories": 290,
+        "servingBasis": "1 wrap",
+        "sourceNote": "Source nutrition panel; publisher describes values as an estimate."
+      },
+      "defaultRank": 4
+    },
+    {
+      "id": "seitan-stroganoff",
+      "title": "Vegan Seitan Stroganoff",
+      "publisher": "Vegan Food & Living",
+      "url": "https://www.veganfoodandliving.com/vegan-recipes/vegan-seitan-stroganoff/",
+      "sourceType": "blog",
+      "format": "meal",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Most vegetables are common, but seitan, silken tofu, and yeast extract are specialist ingredients.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten", "soy-tofu-tvp"],
+      "ingredients": [
+        "seitan",
+        "silken tofu",
+        "mushrooms",
+        "onion",
+        "garlic",
+        "red pepper",
+        "smoked paprika",
+        "tomato purée",
+        "yeast extract",
+        "vegetable stock",
+        "maple syrup",
+        "cornflour"
+      ],
+      "nutrition": {
+        "protein": 35,
+        "calories": 300,
+        "servingBasis": "252 g serving",
+        "sourceNote": "Published nutrition panel for the stroganoff, excluding optional serving rice."
+      },
+      "defaultRank": 5
+    },
+    {
+      "id": "seitan-saltado",
+      "title": "Seitan Saltado with Potatoes",
+      "publisher": "FatFree Vegan Kitchen",
+      "url": "https://blog.fatfreevegan.com/2015/05/seitan-saltado-peruvian-stir-fry-with-potatoes.html",
+      "sourceType": "blog",
+      "format": "meal",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "The vegetables and spices are common; packaged or homemade seitan is the only specialist element.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": [
+        "potatoes",
+        "seitan",
+        "cumin",
+        "garlic",
+        "red onion",
+        "bell pepper",
+        "jalapeño",
+        "tomato",
+        "red wine vinegar",
+        "soy sauce",
+        "parsley"
+      ],
+      "nutrition": {
+        "protein": 32,
+        "calories": 289,
+        "servingBasis": "1 of 4 servings",
+        "sourceNote": "Source nutrition panel; publisher labels nutrition approximate."
+      },
+      "defaultRank": 6
+    },
+    {
+      "id": "buffalo-soya-pizza",
+      "title": "Buffalo Soya Chunk Protein Pizza",
+      "publisher": "Plantifully Based",
+      "url": "https://plantifullybasedblog.com/high-protein-buffalo-chicken-pizza-easy-crust-recipe/",
+      "sourceType": "blog",
+      "format": "meal",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Soya chunks and flour are easy; vital wheat gluten and vegan Greek-style yogurt may need specialist sourcing.",
+      "dietary": "vegan",
+      "proteinSources": ["soy-tofu-tvp", "seitan-gluten"],
+      "ingredients": [
+        "vital wheat gluten",
+        "all-purpose flour",
+        "soya chunks",
+        "Buffalo sauce",
+        "vegan cheese",
+        "vegan Greek-style yogurt",
+        "spring onion",
+        "apple cider vinegar"
+      ],
+      "nutrition": {
+        "protein": 53.2,
+        "calories": 489,
+        "servingBasis": "1 whole pizza",
+        "sourceNote": "Source nutrition panel based on the publisher's gram measurements in Cronometer."
+      },
+      "defaultRank": 7
+    },
+    {
+      "id": "stuffed-protein-pizza-bagels",
+      "title": "Stuffed Protein Pizza Bagels",
+      "publisher": "Plantifully Based",
+      "url": "https://plantifullybasedblog.com/stuffed-protein-pizza-bagels-over-40g-protein/",
+      "sourceType": "blog",
+      "format": "meal",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "The filling is easy to source; vital wheat gluten and vegan mozzarella are specialist items.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten", "soy-tofu-tvp"],
+      "ingredients": [
+        "vital wheat gluten",
+        "all-purpose flour",
+        "tofu",
+        "broccoli",
+        "bell pepper",
+        "onion",
+        "marinara sauce",
+        "vegan mozzarella",
+        "apple cider vinegar"
+      ],
+      "nutrition": {
+        "protein": 41,
+        "calories": 377,
+        "servingBasis": "204 g serving",
+        "sourceNote": "Source nutrition panel based on the publisher's gram measurements in Cronometer."
+      },
+      "defaultRank": 8
+    },
+    {
+      "id": "cottage-cheese-lasagna",
+      "title": "Cottage Cheese Lasagna",
+      "publisher": "Tisha's Veggie Eats",
+      "url": "https://tishasveggieeats.com/cottage-cheese-lasagna-high-protein-meal-prep/",
+      "sourceType": "blog",
+      "format": "meal",
+      "indiaFit": "easy",
+      "indiaFitNote": "Paneer-style cottage cheese, pasta sheets, tomato sauce, and mozzarella are widely available.",
+      "dietary": "vegetarian",
+      "proteinSources": ["dairy-food"],
+      "ingredients": ["lasagna sheets", "cottage cheese", "mozzarella", "tomato sauce", "spinach", "Italian seasoning"],
+      "nutrition": {
+        "protein": 32,
+        "calories": 277,
+        "servingBasis": "1 serving",
+        "sourceNote": "Calories and protein are published in the source recipe."
+      },
+      "defaultRank": 9
+    },
+    {
+      "id": "cottage-cheese-pizza-bowl",
+      "title": "Cottage Cheese Pizza Bowl",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/cottage-cheese-pizza-bowl-recipe/",
+      "sourceType": "blog",
+      "format": "meal",
+      "indiaFit": "easy",
+      "indiaFitNote": "Cottage cheese or paneer, tomato sauce, vegetables, and mozzarella are easy to source; optional pepperoni is omitted.",
+      "dietary": "vegetarian",
+      "proteinSources": ["dairy-food"],
+      "ingredients": [
+        "cottage cheese",
+        "tomato sauce",
+        "mozzarella",
+        "mushrooms",
+        "bell pepper",
+        "onion",
+        "Italian seasoning"
+      ],
+      "nutrition": {
+        "protein": 58,
+        "calories": 495,
+        "servingBasis": "1 vegetarian bowl",
+        "sourceNote": "Source macros with optional meat topping excluded, as directed by the recipe."
+      },
+      "defaultRank": 10
+    },
+    {
+      "id": "seitan-curry",
+      "title": "20-Minute Seitan Curry",
+      "publisher": "Vegan Punks",
+      "url": "https://veganpunks.com/seitan-curry/",
+      "sourceType": "blog",
+      "format": "meal",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "The curry base is familiar and easy; seitan may need to be homemade from vital wheat gluten.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": ["seitan", "onion", "garlic", "ginger", "tomatoes", "curry spices", "vegetable stock", "spinach"],
+      "nutrition": {
+        "protein": 25,
+        "calories": 185,
+        "servingBasis": "1 serving, without rice",
+        "sourceNote": "Published recipe-card nutrition for the curry."
+      },
+      "defaultRank": 11
+    },
+    {
+      "id": "tofu-pastrami-sandwich",
+      "title": "Tofu Pastrami Sandwich",
+      "publisher": "Cooking for Peanuts",
+      "url": "https://cookingforpeanuts.com/tofu-sandwich-vegan-pastrami/",
+      "sourceType": "blog",
+      "format": "meal",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Tofu and bread are common; rye bread and some pastrami seasonings can be substituted.",
+      "dietary": "vegan",
+      "proteinSources": ["soy-tofu-tvp"],
+      "ingredients": [
+        "extra-firm tofu",
+        "bread",
+        "mustard",
+        "pickles",
+        "sauerkraut",
+        "soy sauce",
+        "smoked paprika",
+        "coriander",
+        "black pepper"
+      ],
+      "nutrition": {
+        "protein": 23,
+        "calories": 210,
+        "servingBasis": "1 sandwich",
+        "sourceNote": "Published recipe-card serving macros."
+      },
+      "defaultRank": 12
+    },
+    {
+      "id": "homemade-seitan",
+      "title": "Basic Homemade Seitan",
+      "publisher": "My Quiet Kitchen",
+      "url": "https://myquietkitchen.com/homemade-seasoned-seitan/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "The method is straightforward once vital wheat gluten is sourced online or from a baking supplier.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": [
+        "vital wheat gluten",
+        "nutritional yeast",
+        "vegetable broth",
+        "soy sauce",
+        "garlic powder",
+        "onion powder",
+        "smoked paprika"
+      ],
+      "nutrition": {
+        "protein": 25,
+        "calories": 185,
+        "servingBasis": "1 serving",
+        "sourceNote": "Published recipe-card serving macros."
+      },
+      "defaultRank": 13
+    },
+    {
+      "id": "seitan-roast",
+      "title": "Vegan Seitan Roast",
+      "publisher": "My Quiet Kitchen",
+      "url": "https://myquietkitchen.com/seitan-roast/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Vital wheat gluten and nutritional yeast generally require specialist or online sourcing.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten", "soy-tofu-tvp"],
+      "ingredients": [
+        "vital wheat gluten",
+        "tofu",
+        "nutritional yeast",
+        "vegetable broth",
+        "soy sauce",
+        "miso",
+        "herbs",
+        "spices"
+      ],
+      "nutrition": {
+        "protein": 27,
+        "calories": 188,
+        "servingBasis": "1 serving",
+        "sourceNote": "Published recipe-card serving macros."
+      },
+      "defaultRank": 14
+    },
+    {
+      "id": "tofu-deli-slices",
+      "title": "High-Protein Tofu Deli Slices",
+      "publisher": "Cooking for Peanuts",
+      "url": "https://cookingforpeanuts.com/vegan-deli-meat/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Tofu is easy to source; nutritional yeast and liquid smoke can be replaced with local savoury seasonings.",
+      "dietary": "vegan",
+      "proteinSources": ["soy-tofu-tvp"],
+      "ingredients": [
+        "extra-firm tofu",
+        "nutritional yeast",
+        "soy sauce",
+        "smoked paprika",
+        "garlic powder",
+        "onion powder",
+        "liquid smoke"
+      ],
+      "nutrition": {
+        "protein": 20,
+        "calories": 192,
+        "servingBasis": "1 serving",
+        "sourceNote": "Published recipe-card serving macros."
+      },
+      "defaultRank": 15
+    },
+    {
+      "id": "high-protein-vegan-bread",
+      "title": "High-Protein Vegan Bread",
+      "publisher": "Plantifully Based",
+      "url": "https://plantifullybasedblog.com/2025/09/11/high-protein-bread-vegan/",
+      "sourceType": "blog",
+      "format": "bread",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Flour and yeast are common; vital wheat gluten needs a baking supplier or online order.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": ["vital wheat gluten", "bread flour", "yeast", "water", "salt"],
+      "nutrition": {
+        "protein": 10.6,
+        "calories": 102,
+        "servingBasis": "1 slice",
+        "sourceNote": "Published recipe-card serving macros."
+      },
+      "defaultRank": 16
+    },
+    {
+      "id": "protein-bagel-bites",
+      "title": "Protein Bagel Bites",
+      "publisher": "Plantifully Based",
+      "url": "https://plantifullybasedblog.com/high-protein-bagel-bites-37g-protein/",
+      "sourceType": "blog",
+      "format": "bread",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Vital wheat gluten and vegan cream cheese are likely specialist purchases.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": [
+        "vital wheat gluten",
+        "all-purpose flour",
+        "vegan cream cheese",
+        "baking powder",
+        "apple cider vinegar",
+        "seasoning"
+      ],
+      "nutrition": {
+        "protein": 37.8,
+        "calories": 361,
+        "servingBasis": "1 serving",
+        "sourceNote": "Published recipe-card serving macros."
+      },
+      "defaultRank": 17
+    },
+    {
+      "id": "high-protein-vegan-bagel",
+      "title": "High-Protein Vegan Bagel",
+      "publisher": "Plantifully Based",
+      "url": "https://plantifullybasedblog.com/high-protein-bagel-recipe-vegan/",
+      "sourceType": "blog",
+      "format": "bread",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Flour is common, while vital wheat gluten needs a baking supplier or online source.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": [
+        "vital wheat gluten",
+        "all-purpose flour",
+        "baking powder",
+        "apple cider vinegar",
+        "water",
+        "salt"
+      ],
+      "nutrition": {
+        "protein": 35.4,
+        "calories": 288,
+        "servingBasis": "1 bagel",
+        "sourceNote": "Published recipe-card serving macros."
+      },
+      "defaultRank": 18
+    },
+    {
+      "id": "blueberry-protein-pancakes",
+      "title": "Blueberry Vegan Protein Pancakes",
+      "publisher": "The Vegan Gym",
+      "url": "https://www.thevegangym.com/the-mediocre-vegan-kitchen-recipes/vegan-blueberry-protein-pancakes",
+      "sourceType": "blog",
+      "format": "breakfast",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Oats, banana, and berries are accessible; vegan protein powder is the specialist ingredient.",
+      "dietary": "vegan",
+      "proteinSources": ["vegan-powder"],
+      "ingredients": ["oats", "vegan protein powder", "banana", "blueberries", "plant milk", "baking powder"],
+      "nutrition": {
+        "protein": 13,
+        "calories": 118,
+        "servingBasis": "1 serving",
+        "sourceNote": "Calories and protein are published beside the recipe."
+      },
+      "defaultRank": 19
+    },
+    {
+      "id": "vegan-protein-bars",
+      "title": "No-Bake Vegan Protein Bars",
+      "publisher": "Poor Man Protein",
+      "url": "https://www.poormanprotein.com/recipes/vegan-protein-bars",
+      "sourceType": "blog",
+      "format": "bar",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Peanut butter and oats are common; choose a locally available vegan protein powder.",
+      "dietary": "vegan",
+      "proteinSources": ["vegan-powder"],
+      "ingredients": ["vegan protein powder", "peanut butter", "oats", "plant milk", "sweetener"],
+      "nutrition": {
+        "protein": 19,
+        "calories": 120,
+        "calorieQualifier": "<",
+        "densityQualifier": ">=",
+        "servingBasis": "1 bar",
+        "sourceNote": "Source states 19 g protein and fewer than 120 calories; density uses 120 as a conservative ceiling."
+      },
+      "defaultRank": 20
+    },
+    {
+      "id": "tvp-carrot-cake-bars",
+      "title": "TVP Carrot Cake Protein Bars",
+      "publisher": "Vegan Macros 101",
+      "url": "https://www.veganmacros101.net/post/high-protein-vegan-carrot-cake",
+      "sourceType": "blog",
+      "format": "bar",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "TVP/soya granules, carrot, oats, and spices are easy; vegan protein powder may be specialist.",
+      "dietary": "vegan",
+      "proteinSources": ["soy-tofu-tvp", "vegan-powder"],
+      "ingredients": ["TVP", "carrot", "oats", "vegan protein powder", "plant milk", "cinnamon", "sweetener"],
+      "nutrition": {
+        "protein": 30,
+        "calories": 270,
+        "servingBasis": "1 serving",
+        "sourceNote": "Published recipe serving macros."
+      },
+      "defaultRank": 21
+    },
+    {
+      "id": "vegan-oreo-cheesecake",
+      "title": "Vegan Peanut Butter Oreo Cheesecake",
+      "publisher": "The Vegan Gym",
+      "url": "https://www.thevegangym.com/the-mediocre-vegan-kitchen-recipes/vegan-peanut-butter-chocolate-oreo-cheesecake",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Requires vegan cream cheese, protein powder, and suitable sandwich cookies.",
+      "dietary": "vegan",
+      "proteinSources": ["vegan-powder"],
+      "ingredients": [
+        "vegan cream cheese",
+        "vegan protein powder",
+        "peanut butter",
+        "chocolate sandwich cookies",
+        "cocoa",
+        "sweetener"
+      ],
+      "nutrition": {
+        "protein": 28,
+        "calories": 224,
+        "servingBasis": "1 serving",
+        "sourceNote": "Calories and protein are published beside the recipe."
+      },
+      "defaultRank": 22
+    },
+    {
+      "id": "strawberry-protein-fluff",
+      "title": "Strawberry Protein Fluff",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/the-best-protein-fluff-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Frozen strawberries and milk are common; protein powder and xanthan gum may require online sourcing.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["frozen strawberries", "protein powder", "milk", "xanthan gum"],
+      "nutrition": {
+        "protein": 26,
+        "calories": 178,
+        "servingBasis": "1 recipe",
+        "sourceNote": "Published recipe-card totals."
+      },
+      "defaultRank": 23
+    },
+    {
+      "id": "strawberry-banana-protein-fluff",
+      "title": "Strawberry Banana Protein Fluff",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/strawberry-banana-protein-fluff-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Fruit and milk are easy; protein powder and xanthan gum may require online sourcing.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["strawberries", "banana", "protein powder", "milk", "xanthan gum"],
+      "nutrition": {
+        "protein": 32,
+        "calories": 283,
+        "servingBasis": "1 recipe",
+        "sourceNote": "Published recipe-card totals."
+      },
+      "defaultRank": 24
+    },
+    {
+      "id": "cottage-cheese-protein-pudding",
+      "title": "Cottage Cheese Protein Pudding",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/protein-pudding-or-sludge-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "easy",
+      "indiaFitNote": "Cottage cheese or paneer, cocoa, and a locally available protein powder are sufficient.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["cottage cheese", "protein powder", "cocoa powder", "sweetener"],
+      "nutrition": {
+        "protein": 39,
+        "calories": 250,
+        "servingBasis": "1 recipe",
+        "sourceNote": "Published recipe-card totals."
+      },
+      "defaultRank": 25
+    },
+    {
+      "id": "cookie-protein-pudding",
+      "title": "Cookie Protein Pudding",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/cookie-protein-pudding-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Greek yogurt and cottage cheese are accessible; protein powder and a suitable cookie depend on brand availability.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["Greek yogurt", "cottage cheese", "protein powder", "cookie", "sweetener"],
+      "nutrition": {
+        "protein": 43,
+        "calories": 325,
+        "servingBasis": "1 recipe",
+        "sourceNote": "Published recipe-card totals."
+      },
+      "defaultRank": 26
+    },
+    {
+      "id": "chocolate-cottage-cheese-dessert",
+      "title": "Chocolate Cottage Cheese Dessert",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/3-quick-healthy-cottage-cheese-recipes/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "easy",
+      "indiaFitNote": "Cottage cheese or paneer, cocoa, and protein powder are readily workable in India.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["cottage cheese", "protein powder", "cocoa powder", "sweetener", "milk"],
+      "nutrition": {
+        "protein": 40,
+        "calories": 335,
+        "servingBasis": "1 chocolate variation",
+        "sourceNote": "Published totals for the chocolate recipe within the linked article."
+      },
+      "defaultRank": 27
+    },
+    {
+      "id": "banana-cream-protein-pudding",
+      "title": "Banana Cream Protein Pudding",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/banana-cream-protein-pudding-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Banana and dairy are common; protein powder and sugar-free pudding mix may need substitutions.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["banana", "cottage cheese", "Greek yogurt", "protein powder", "banana pudding mix"],
+      "nutrition": {
+        "protein": 61,
+        "calories": 525,
+        "servingBasis": "1 recipe",
+        "sourceNote": "Published recipe-card totals."
+      },
+      "defaultRank": 28
+    },
+    {
+      "id": "cottage-cheese-protein-bark",
+      "title": "Cottage Cheese Protein Bark",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/high-protein-cottage-cheese-bark-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "easy",
+      "indiaFitNote": "Cottage cheese or paneer, yogurt, fruit, and protein powder are all practical substitutions.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["cottage cheese", "Greek yogurt", "protein powder", "fruit", "sweetener"],
+      "nutrition": {
+        "protein": 14,
+        "calories": 128,
+        "servingBasis": "1 serving",
+        "sourceNote": "Published recipe-card serving macros."
+      },
+      "defaultRank": 29
+    },
+    {
+      "id": "quick-seitan-two-ways",
+      "title": "Quick Seitan, Two Ways",
+      "publisher": "Cooking for Peanuts",
+      "url": "https://cookingforpeanuts.com/how-to-make-seitan/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "specialty",
+      "indiaFitNote": "The seasonings and soy sauce are common; vital wheat gluten is the specialist ingredient.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": [
+        "vital wheat gluten",
+        "nutritional yeast",
+        "garlic powder",
+        "onion powder",
+        "poultry seasoning",
+        "tamari or soy sauce",
+        "vegetable broth",
+        "optional date or maple syrup"
+      ],
+      "nutrition": {
+        "protein": 25,
+        "calories": 142,
+        "servingBasis": "1 of 4 servings",
+        "sourceNote": "Source nutrition panel; publisher describes values as an estimate."
+      },
+      "defaultRank": 30
+    },
+    {
+      "id": "vegan-tvp-meatballs",
+      "title": "Vegan TVP Meatballs",
+      "publisher": "My Quiet Kitchen",
+      "url": "https://myquietkitchen.com/vegan-meatballs/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Black beans and TVP are practical; vital wheat gluten may require an online or specialist shop.",
+      "dietary": "vegan",
+      "proteinSources": ["soy-tofu-tvp", "seitan-gluten", "legumes"],
+      "ingredients": [
+        "black beans",
+        "TVP",
+        "vital wheat gluten",
+        "soy sauce",
+        "apple cider vinegar",
+        "Italian seasoning",
+        "smoked paprika",
+        "almond butter",
+        "nutritional yeast"
+      ],
+      "nutrition": {
+        "protein": 24,
+        "calories": 183,
+        "servingBasis": "about 4 meatballs; 1 of 6 servings",
+        "sourceNote": "Source estimated nutrition per serving."
+      },
+      "defaultRank": 31
+    },
+    {
+      "id": "vegan-seitan-chorizo",
+      "title": "Vegan Seitan Chorizo",
+      "publisher": "My Quiet Kitchen",
+      "url": "https://myquietkitchen.com/vegan-chorizo/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "specialty",
+      "indiaFitNote": "The spice profile is pantry-friendly, but vital wheat gluten is specialist.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": [
+        "vital wheat gluten",
+        "nutritional yeast",
+        "smoked paprika",
+        "chilli powder",
+        "cumin",
+        "garlic powder",
+        "oregano",
+        "tomato paste",
+        "soy sauce"
+      ],
+      "nutrition": {
+        "protein": 25,
+        "calories": 160,
+        "servingBasis": "1 serving",
+        "sourceNote": "Source estimated nutrition per serving."
+      },
+      "defaultRank": 32
+    },
+    {
+      "id": "seitan-jackfruit-ribs",
+      "title": "Seitan & Jackfruit BBQ Ribs",
+      "publisher": "My Quiet Kitchen",
+      "url": "https://myquietkitchen.com/vegan-ribs/",
+      "sourceType": "blog",
+      "format": "meal",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Jackfruit and spices are accessible; vital wheat gluten, liquid smoke, and vegan beef seasoning are specialist.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": [
+        "vital wheat gluten",
+        "young jackfruit",
+        "mushrooms",
+        "onion",
+        "garlic",
+        "barbecue sauce",
+        "nutritional yeast",
+        "almond butter",
+        "maple syrup",
+        "soy sauce",
+        "liquid smoke"
+      ],
+      "nutrition": {
+        "protein": 31,
+        "calories": 285,
+        "servingBasis": "1 of 8 servings",
+        "sourceNote": "Source estimated nutrition per serving."
+      },
+      "defaultRank": 33
+    },
+    {
+      "id": "buffalo-seitan-jerky",
+      "title": "Buffalo Seitan Jerky",
+      "publisher": "My Quiet Kitchen",
+      "url": "https://myquietkitchen.com/seitan-jerky-buffalo-and-thai-peanut/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Hot sauce and spices are adaptable; vital wheat gluten is specialist.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": [
+        "vital wheat gluten",
+        "nutritional yeast",
+        "hot sauce",
+        "soy sauce",
+        "garlic powder",
+        "smoked paprika",
+        "vegan butter"
+      ],
+      "nutrition": {
+        "protein": 23,
+        "calories": 140,
+        "servingBasis": "1 of 8 servings; Buffalo flavour",
+        "sourceNote": "Source estimated nutrition for the Buffalo variation."
+      },
+      "defaultRank": 34
+    },
+    {
+      "id": "plain-seitan-nuggets",
+      "title": "Easy Seitan Nuggets",
+      "publisher": "My Quiet Kitchen",
+      "url": "https://myquietkitchen.com/seitan-nuggets/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "specialty",
+      "indiaFitNote": "The plain recipe uses simple seasonings, but vital wheat gluten is specialist.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten"],
+      "ingredients": [
+        "vital wheat gluten",
+        "nutritional yeast",
+        "poultry seasoning",
+        "soy sauce",
+        "apple cider vinegar",
+        "garlic powder",
+        "onion powder"
+      ],
+      "nutrition": {
+        "protein": 31,
+        "calories": 190,
+        "servingBasis": "5 plain nuggets; 1 of 4 servings",
+        "sourceNote": "Source estimated nutrition for plain, unbreaded nuggets; optional breading is excluded."
+      },
+      "defaultRank": 35
+    },
+    {
+      "id": "chickpea-seitan-turkey",
+      "title": "Chickpea-Seitan Vegan Turkey",
+      "publisher": "Cooking for Peanuts",
+      "url": "https://cookingforpeanuts.com/easy-vegan-turkey/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Chickpeas and the glaze are practical; vital wheat gluten is the specialist dependency.",
+      "dietary": "vegan",
+      "proteinSources": ["seitan-gluten", "legumes"],
+      "ingredients": [
+        "chickpeas",
+        "vital wheat gluten",
+        "vegetable broth",
+        "nutritional yeast",
+        "tamari or soy sauce",
+        "apple cider vinegar",
+        "Dijon mustard",
+        "poultry seasoning",
+        "date or maple syrup",
+        "sriracha"
+      ],
+      "nutrition": {
+        "protein": 31,
+        "calories": 261,
+        "servingBasis": "1 of 5 servings",
+        "sourceNote": "Source nutrition panel; publisher describes values as an estimate."
+      },
+      "defaultRank": 36
+    },
+    {
+      "id": "instant-pot-homemade-tempeh",
+      "title": "Instant Pot Homemade Tempeh",
+      "publisher": "Full of Plants",
+      "url": "https://fullofplants.com/how-to-make-tempeh-instant-pot/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Soybeans and vinegar are common, but tempeh starter and a controlled warm incubation are specialist requirements.",
+      "dietary": "vegan",
+      "proteinSources": ["tempeh", "soy-tofu-tvp"],
+      "ingredients": ["dried soybeans", "white vinegar", "tempeh starter"],
+      "nutrition": {
+        "protein": 21,
+        "calories": 192,
+        "servingBasis": "100 g serving",
+        "sourceNote": "Source recipe-card serving nutrition."
+      },
+      "defaultRank": 37
+    },
+    {
+      "id": "no-bake-mm-protein-cheesecakes",
+      "title": "No-Bake M&M Protein Cheesecakes",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/no-bake-mm-protein-cheesecakes-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Cream cheese, Greek yogurt, and protein powder are accessible; use an egg-free candy and omit or verify the optional cracker.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": [
+        "fat-free cream cheese",
+        "fat-free Greek yogurt",
+        "vanilla protein powder",
+        "vanilla extract",
+        "lemon juice",
+        "butter",
+        "M&M-style candy",
+        "optional graham cracker"
+      ],
+      "nutrition": {
+        "protein": 35,
+        "calories": 272,
+        "servingBasis": "1 of 2 jars",
+        "sourceNote": "Published per-jar macros; optional cracker is not required and branded candy or crust ingredients should be checked for egg."
+      },
+      "defaultRank": 38
+    },
+    {
+      "id": "low-calorie-protein-mousse",
+      "title": "Low-Calorie Chocolate Protein Mousse",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/low-calorie-protein-mousse-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "easy",
+      "indiaFitNote": "Greek yogurt, pumpkin or squash purée, banana, peanut powder, cocoa, and protein powder are adaptable in India.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": [
+        "fat-free Greek yogurt",
+        "pumpkin purée",
+        "banana",
+        "vanilla extract",
+        "powdered peanut butter",
+        "chocolate protein powder",
+        "cocoa powder",
+        "sweetener"
+      ],
+      "nutrition": {
+        "protein": 34.5,
+        "calories": 259,
+        "servingBasis": "1 of 2 bowls",
+        "sourceNote": "Published per-bowl macros; optional mini pie crusts are excluded."
+      },
+      "defaultRank": 39
+    },
+    {
+      "id": "chocolate-protein-spread",
+      "title": "Black Bean Chocolate Protein Spread",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/chocolate-protein-spread-recipe/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Black beans, cocoa, oats, and milk are common; chocolate protein powder is the specialist element.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "legumes"],
+      "ingredients": [
+        "black beans",
+        "cocoa powder",
+        "milk or milk substitute",
+        "chocolate protein powder",
+        "vanilla extract",
+        "rolled oats",
+        "chocolate syrup"
+      ],
+      "nutrition": {
+        "protein": 10.8,
+        "calories": 90,
+        "servingBasis": "1 of 10 servings",
+        "sourceNote": "Published recipe-card serving macros."
+      },
+      "defaultRank": 40
+    },
+    {
+      "id": "layered-chocolate-protein-dessert",
+      "title": "Layered Chocolate Protein Oats",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/no-bake-layered-chocolate-protein-dessert-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Oats and dairy are common; protein powder and heavy cream determine the published result.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": [
+        "rolled oats",
+        "milk substitute",
+        "Greek yogurt",
+        "protein powder",
+        "heavy cream",
+        "sweetener",
+        "vanilla extract"
+      ],
+      "nutrition": {
+        "protein": 43,
+        "calories": 414,
+        "servingBasis": "1 of 2 bowls",
+        "sourceNote": "Published per-serving macros for the combined oat and fluff layers."
+      },
+      "defaultRank": 41
+    },
+    {
+      "id": "protein-peanut-butter-pie",
+      "title": "No-Crust Protein Peanut Butter Pie",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/protein-peanut-butter-pie-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Peanut butter, cream cheese, yogurt, and cocoa are accessible; protein powder and powdered peanut butter may need specialist sourcing.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": [
+        "fat-free cream cheese",
+        "Greek yogurt",
+        "powdered peanut butter",
+        "protein powder",
+        "peanut butter",
+        "sweetener",
+        "cocoa powder"
+      ],
+      "nutrition": {
+        "protein": 34.6,
+        "calories": 311,
+        "servingBasis": "1 of 6 slices; no crust, with protein topping",
+        "sourceNote": "Published macros for the no-crust pie with fat-free cream-cheese topping; adding the optional crust changes the values."
+      },
+      "defaultRank": 42
+    },
+    {
+      "id": "high-protein-pistachio-pudding",
+      "title": "High-Protein Pistachio Pudding",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/high-protein-pistachio-pudding-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Pistachios, yogurt, and milk are common; pistachio pudding mix and protein powder are specialist.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": [
+        "pistachios",
+        "fat-free Greek yogurt",
+        "fat-free milk",
+        "vanilla protein powder",
+        "pistachio pudding mix"
+      ],
+      "nutrition": {
+        "protein": 39.5,
+        "calories": 282,
+        "servingBasis": "1 of 2 bowls",
+        "sourceNote": "Published per-serving macros using fat-free Greek yogurt and milk."
+      },
+      "defaultRank": 43
+    },
+    {
+      "id": "easy-greek-yogurt-protein-bark",
+      "title": "Easy Greek Yogurt Protein Bark",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/easy-protein-bark-recipe/",
+      "sourceType": "blog",
+      "format": "dessert",
+      "indiaFit": "easy",
+      "indiaFitNote": "Greek yogurt and protein powder are readily available; toppings are optional and must be counted separately.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["Greek yogurt", "protein powder", "optional topping", "optional xanthan gum"],
+      "nutrition": {
+        "protein": 38.5,
+        "calories": 282,
+        "servingBasis": "1 of 2 servings; full-fat Greek yogurt base",
+        "sourceNote": "Published base-recipe macros; the publisher explicitly excludes topping calories."
+      },
+      "defaultRank": 44
+    },
+    {
+      "id": "low-fat-chickpea-protein-butter",
+      "title": "Chickpea Protein Peanut Butter",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/low-fat-peanut-butter-recipe/",
+      "sourceType": "blog",
+      "format": "component",
+      "indiaFit": "easy",
+      "indiaFitNote": "Chickpeas, peanut powder, oats or coconut flour, and protein powder are practical in India.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "legumes"],
+      "ingredients": [
+        "vanilla protein powder",
+        "chickpeas",
+        "powdered peanut butter",
+        "coconut or oat flour",
+        "milk or milk substitute",
+        "peanut oil"
+      ],
+      "nutrition": {
+        "protein": 12.3,
+        "calories": 120,
+        "servingBasis": "1 of 10 servings",
+        "sourceNote": "Published recipe-card serving macros."
+      },
+      "defaultRank": 45
+    },
+    {
+      "id": "protein-shamrock-shake",
+      "title": "Protein Shamrock Shake",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/healthy-protein-shamrock-shake-recipe/",
+      "sourceType": "blog",
+      "format": "drink",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Milk, yogurt, mint, and protein powder are easy to adapt; specialty flavouring is optional.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["milk", "Greek yogurt", "protein powder", "mint extract", "spinach", "ice"],
+      "nutrition": {
+        "protein": 45,
+        "calories": 300,
+        "servingBasis": "1 shake",
+        "sourceNote": "Published recipe-card totals."
+      },
+      "defaultRank": 46
+    },
+    {
+      "id": "apple-kiwi-protein-smoothie",
+      "title": "Apple Kiwi Protein Smoothie",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/apple-kiwi-green-energy-smoothie-recipe/",
+      "sourceType": "blog",
+      "format": "drink",
+      "indiaFit": "easy",
+      "indiaFitNote": "Apple, kiwi, greens, dairy, and protein powder are broadly available.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["apple", "kiwi", "spinach", "Greek yogurt", "milk", "protein powder", "ice"],
+      "nutrition": {
+        "protein": 56,
+        "calories": 488,
+        "servingBasis": "1 smoothie",
+        "sourceNote": "Published recipe-card totals."
+      },
+      "defaultRank": 47
+    },
+    {
+      "id": "apple-crisp-protein-shake",
+      "title": "Apple Crisp Protein Shake",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/apple-crisp-protein-shake-recipe/",
+      "sourceType": "blog",
+      "format": "drink",
+      "indiaFit": "easy",
+      "indiaFitNote": "Apple, oats, cinnamon, milk, and protein powder are readily available.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["apple", "oats", "milk", "protein powder", "cinnamon", "ice"],
+      "nutrition": {
+        "protein": 40,
+        "calories": 339,
+        "servingBasis": "1 shake",
+        "sourceNote": "Published recipe-card totals."
+      },
+      "defaultRank": 48
+    },
+    {
+      "id": "orange-creamsicle-protein-shake",
+      "title": "Orange Creamsicle Protein Shake",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/orange-creamsicle-protein-shake-recipe/",
+      "sourceType": "blog",
+      "format": "drink",
+      "indiaFit": "adaptable",
+      "indiaFitNote": "Orange and dairy are easy; the intended vanilla protein powder determines the closest result.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["orange", "milk", "Greek yogurt", "vanilla protein powder", "ice"],
+      "nutrition": {
+        "protein": 41,
+        "calories": 353,
+        "servingBasis": "1 shake",
+        "sourceNote": "Published recipe-card totals."
+      },
+      "defaultRank": 49
+    },
+    {
+      "id": "birthday-cake-protein-shake",
+      "title": "Birthday Cake Protein Shake",
+      "publisher": "The Protein Chef",
+      "url": "https://theproteinchef.co/birthday-cake-protein-shake-recipe/",
+      "sourceType": "blog",
+      "format": "drink",
+      "indiaFit": "specialty",
+      "indiaFitNote": "Requires protein powder and birthday-cake flavour components; it is the least pantry-friendly item in the collection.",
+      "dietary": "vegetarian",
+      "proteinSources": ["whey-powder", "dairy-food"],
+      "ingredients": ["milk", "Greek yogurt", "vanilla protein powder", "cake mix", "sprinkles", "ice"],
+      "nutrition": {
+        "protein": 41,
+        "calories": 392,
+        "servingBasis": "1 shake",
+        "sourceNote": "Published recipe-card totals; check the chosen cake mix for egg-free ingredients."
+      },
+      "defaultRank": 50
+    }
+  ]
+}

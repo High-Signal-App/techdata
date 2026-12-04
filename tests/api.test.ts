@@ -380,6 +380,35 @@ describe("public allowlisted data files", () => {
 });
 
 describe("api", () => {
+  it("isolates a missing direct Food binding in catalog and global search", async () => {
+    const direct = createApp({
+      nomad: async () => dataset,
+      podcasts: () => createPodcastsAdapter({ fetch: upstream }),
+      reddit: redditAdapter,
+      papers: () => createPapersAdapter({ fetch: async () => Response.json({}) }),
+    });
+    const env = { FOOD_READ_SOURCE: "d1" as const, FOOD_API_BASE: "https://unused.invalid" };
+    const catalog = await direct.request("/api/collections", {}, env);
+    expect(catalog.status).toBe(200);
+    const { collections } = await catalog.json();
+    expect(collections).toContainEqual(expect.objectContaining({ id: "nomad" }));
+    expect(collections).toContainEqual(expect.objectContaining({ id: "food", error: expect.any(String) }));
+    const search = await direct.request("/api/search?q=test&collection=food", {}, env);
+    expect(search.status).toBe(200);
+    expect(search.headers.get("cache-control")).toBe("no-store");
+    expect(await search.json()).toMatchObject({
+      hits: [],
+      collections: [{ id: "food", ok: false, error: "unavailable" }],
+      provenance: {
+        food: {
+          sourceUrl: "https://food.significanthobbies.com",
+          viaUrl: "https://data.highsignal.app/api/food/products",
+          via: "TechData direct Food catalog read",
+        },
+      },
+    });
+  });
+
   it("publicly caches successful GET data, with no robots header, and never caches errors", async () => {
     for (const path of ["/api/health", "/api/ph/summary", "/api/nomad/places"]) {
       const response = await app.request(path);

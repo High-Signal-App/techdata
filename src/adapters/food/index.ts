@@ -1,6 +1,7 @@
 import type { CollectionSummary, Provenance, SearchHit } from "../types";
 
 export const FOOD_SITE = "https://food.significanthobbies.com";
+export const FOOD_DIRECT_VIA = "TechData direct Food catalog read";
 export const FOOD_API_BASE = `${FOOD_SITE}/api`;
 export const FOOD_CATEGORIES = [
   "protein_powder",
@@ -133,18 +134,31 @@ export function foodProvenance(apiUrl: string, fetchedAt: string): Provenance {
   };
 }
 
-export function createFoodAdapter(opts: { base?: string; fetch?: Fetcher; now?: () => Date } = {}) {
+export function createFoodAdapter(
+  opts: { base?: string; fetch?: Fetcher; now?: () => Date; read?: (path: string, url: URL) => Promise<unknown> } = {},
+) {
   const base = (opts.base ?? FOOD_API_BASE).replace(/\/$/, "");
   const doFetch = opts.fetch ?? ((url, init) => fetch(url, init));
   const now = opts.now ?? (() => new Date());
 
-  async function get<T>(path: string, params: Record<string, string | number | undefined> = {}) {
+  async function get<T>(path: string, params: Record<string, string | number | string[] | undefined> = {}) {
     const url = new URL(`${base}${path}`);
-    for (const [key, value] of Object.entries(params))
-      if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+    for (const [key, value] of Object.entries(params)) {
+      if (Array.isArray(value)) {
+        for (const item of value) url.searchParams.append(key, item);
+      } else if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+    }
     const signal = AbortSignal.timeout(8000);
     const apiUrl = url.toString();
     try {
+      if (opts.read) {
+        const data = (await opts.read(path, url)) as T;
+        const viaUrl = path === "/health" ? new URL("/api/collections", url).href : apiUrl;
+        return {
+          data,
+          provenance: { ...foodProvenance(viaUrl, now().toISOString()), via: FOOD_DIRECT_VIA },
+        };
+      }
       const response = await doFetch(apiUrl, { headers: { accept: "application/json" }, signal });
       if (!response.ok) throw new FoodUpstreamError(response.status, apiUrl);
       return { data: (await response.json()) as T, provenance: foodProvenance(apiUrl, now().toISOString()) };
@@ -177,9 +191,16 @@ export function createFoodAdapter(opts: { base?: string; fetch?: Fetcher; now?: 
   };
 
   const recipes = async (q: URLSearchParams) => {
+    const exclude = q.getAll("exclude");
+    if (exclude.length > 10) throw new FoodUpstreamError(400, `${base}/recipes`);
     return get<FoodRecipePage>("/recipes", {
       q: queryText(q.get("q"), `${base}/recipes`),
       dietary: boundedText(q.get("dietary"), 80),
+      format: boundedText(q.get("format"), 80),
+      proteinSource: boundedText(q.get("proteinSource"), 80),
+      indiaFit: boundedText(q.get("indiaFit"), 80),
+      sort: boundedText(q.get("sort"), 80),
+      exclude,
     });
   };
 
