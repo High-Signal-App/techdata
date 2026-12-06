@@ -62,7 +62,9 @@ export async function verifyReadSurface(origin, mode, read = fetch) {
   assert.ok(["d1", "http"].includes(mode));
   const via = mode === "d1" ? "TechData direct Food catalog read" : "public read-only API";
   async function json(path) {
-    const response = await read(new URL(path, origin), {
+    const url = new URL(path, origin);
+    url.searchParams.set("_release_probe", crypto.randomUUID());
+    const response = await read(url, {
       redirect: "error",
       cache: "no-store",
       headers: { accept: "application/json" },

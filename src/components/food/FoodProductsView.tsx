@@ -156,7 +156,7 @@ export default function FoodProductsView({ initial, date }: { initial: FoodEnvel
       </div>
       <FoodPublicationControl
         date={date}
-        archive="https://food.significanthobbies.com/archive/"
+        snapshot="/food/products.md"
         pending={pending}
         live={live}
         refresh={() => (live ? void resource.retry() : beginLive())}
@@ -265,6 +265,11 @@ export default function FoodProductsView({ initial, date }: { initial: FoodEnvel
           subtitle={selected?.brand ?? undefined}
           className="lg:w-[28rem]"
         >
+          {pending && !selected && (
+            <button type="button" onClick={beginLive} className="text-sm underline underline-offset-4">
+              Load this product from the live catalog
+            </button>
+          )}
           {productId && detailResource.status === "loading" && !selected && (
             <RecordDetailSkeleton className="border-0 rounded-none max-w-none" />
           )}

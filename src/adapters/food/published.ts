@@ -1,3 +1,4 @@
+import { PUBLIC_ORIGIN } from "../../lib/site";
 import type { FoodEnvelope, FoodProductPage, FoodRecipePage } from "./index";
 import products from "./source/data/first-products.json";
 import recipeSource from "./source/data/recipes.json";
@@ -8,8 +9,8 @@ export const publishedProducts: FoodEnvelope<FoodProductPage> = {
   provenance: {
     source: "Open Food Facts via Significant Hobbies Food",
     sourceUrl: "https://world.openfoodfacts.org/data",
-    via: "Published Food archive",
-    viaUrl: "https://food.significanthobbies.com/archive/",
+    via: "Published TechData snapshot",
+    viaUrl: `${PUBLIC_ORIGIN}/food/products.md`,
     revision: products.sourceDigest,
     collectedAt: null,
     note: "Food catalog published " + products.publishedAt + ".",
@@ -26,9 +27,9 @@ export const publishedRecipes: FoodEnvelope<FoodRecipePage> = {
   },
   provenance: {
     source: "Original recipe publishers via Significant Hobbies Food",
-    sourceUrl: "https://food.significanthobbies.com/archive/recipes/",
-    via: "Published recipe archive",
-    viaUrl: "https://food.significanthobbies.com/data/recipes.json",
+    sourceUrl: `${PUBLIC_ORIGIN}/food/recipes/`,
+    via: "Published TechData snapshot",
+    viaUrl: `${PUBLIC_ORIGIN}/food/recipes.md`,
     collectedAt: recipeSource.collectedAt,
   },
 };

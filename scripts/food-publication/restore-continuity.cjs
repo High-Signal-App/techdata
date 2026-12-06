@@ -8,7 +8,9 @@ const seedDigest = "6047bf378e29e95f567e9f59f8226c1df81e4f9857aa5596fbf9f14c9b36
 
 module.exports = async function restoreContinuity({ github, context }) {
   const { owner, repo } = context.repo;
-  const branch = context.payload.repository.default_branch;
+  const branch =
+    context.payload?.repository?.default_branch ?? (await github.rest.repos.get({ owner, repo })).data.default_branch;
+  if (!branch) throw Error("Cannot verify the default branch for Food continuity.");
   const response = await github.rest.actions.listWorkflowRuns({
     owner,
     repo,

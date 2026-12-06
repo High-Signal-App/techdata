@@ -68,7 +68,7 @@ export default function FoodRecipesView({ initial }: { initial: FoodEnvelope<Foo
       </p>
       <FoodPublicationControl
         date={initial.data.collectedAt?.slice(0, 10) ?? "date unavailable"}
-        archive="https://food.significanthobbies.com/archive/recipes/"
+        snapshot="/food/recipes.md"
         pending={pending}
         live={live}
         refresh={() => (live ? void resource.retry() : beginLive())}
@@ -126,6 +126,7 @@ export default function FoodRecipesView({ initial }: { initial: FoodEnvelope<Foo
               Showing {recipes.length} of {page.total} matching recipes.
             </p>
           )}
+          {pending && <p className="text-sm text-muted-foreground">Load this view to see matching recipes.</p>}
           {page && !recipes.length && resource.status !== "error" ? (
             <EmptyState title="no recipes match." description="Try a broader ingredient or clear the dietary filter." />
           ) : (
