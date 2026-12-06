@@ -106,6 +106,5 @@ export interface ProductDetailResponse extends CatalogProduct {
     selected: boolean;
   }>;
   completenessMissing: string[];
-  openReviewCount: number;
 }
 export type TerminalUnavailableOutcome = "not_applicable" | "not_declared";

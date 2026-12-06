@@ -245,9 +245,11 @@ export function createFoodAdapter(
 
     async product(id: string) {
       if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) throw new FoodUpstreamError(404, `${base}/products`);
-      const result = await get<FoodProduct>(`/products/${id}`);
+      const result = await get<FoodProduct & { openReviewCount?: number }>(`/products/${id}`);
       if (result.data?.id !== id) throw new FoodUpstreamError(502, `${base}/products/${id}`);
-      return { ...result, data: safeProduct(result.data) };
+      // The compatibility source includes an operator queue count on public records.
+      const { openReviewCount: _operatorCount, ...publicProduct } = result.data;
+      return { ...result, data: safeProduct(publicProduct) };
     },
 
     async summary(): Promise<CollectionSummary> {

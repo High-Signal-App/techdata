@@ -517,9 +517,6 @@ interface ProvenanceRow {
 interface IngredientStatementRow {
   raw_text: string | null;
 }
-interface OpenReviewRow {
-  count: number;
-}
 
 function ingredientTree(rows: IngredientRow[], parentId: string | null = null): NormalizedIngredient[] {
   return rows
@@ -582,7 +579,6 @@ export async function getProductDetail(db: D1Database, id: string): Promise<Prod
       )
       .bind(id),
     db.prepare("SELECT raw_text FROM ingredient_statements WHERE product_id = ?").bind(id),
-    db.prepare("SELECT COUNT(*) AS count FROM review_items WHERE product_id = ? AND status = 'open'").bind(id),
   ];
   const results = await db.batch(statements);
   const productRow = results[0]?.results[0] as ProductRow | undefined;
@@ -590,7 +586,6 @@ export async function getProductDetail(db: D1Database, id: string): Promise<Prod
   const product = mapProduct(productRow);
   const ingredientRows = (results[2]?.results ?? []) as IngredientRow[];
   const statement = results[8]?.results[0] as IngredientStatementRow | undefined;
-  const openReview = results[9]?.results[0] as OpenReviewRow | undefined;
   return {
     ...product,
     sourceRecords: ((results[1]?.results ?? []) as SourceRow[]).map((row) => ({
@@ -636,6 +631,5 @@ export async function getProductDetail(db: D1Database, id: string): Promise<Prod
       selected: row.selected === 1,
     })),
     completenessMissing: parseJson(productRow.completeness_missing_json, []),
-    openReviewCount: openReview?.count ?? 0,
   };
 }

@@ -66,6 +66,14 @@ describe("Food public adapter", () => {
     });
   });
 
+  it("keeps operator queue state out of public detail on the compatibility source", async () => {
+    const sourceRecords = [{ id: "r1", evidenceUrl: "https://example.org/evidence" }];
+    const adapter = createFoodAdapter({ fetch: recorder({ id: "p1", sourceRecords, openReviewCount: 13 }).fetch });
+    const { data } = await adapter.product("p1");
+    expect(data).toMatchObject({ id: "p1", sourceRecords });
+    expect(data).not.toHaveProperty("openReviewCount");
+  });
+
   it("reports upstream failures without turning them into empty results", async () => {
     const adapter = createFoodAdapter({ fetch: recorder({}, 503).fetch });
     await expect(adapter.products(new URLSearchParams())).rejects.toBeInstanceOf(FoodUpstreamError);
@@ -147,6 +155,19 @@ describe("direct Food source", () => {
     const full = await food().recipes(new URLSearchParams());
     expect(full.data.recipes.some((row) => row.nutrition?.calorieQualifier === "<")).toBe(true);
     expect(await food().recipe("unknown")).toBeNull();
+  });
+  it("reads product details without a per-request review queue count", async () => {
+    const queries: string[] = [];
+    const database = {
+      prepare(sql: string) {
+        queries.push(sql);
+        return { bind: () => ({}) };
+      },
+      batch: async () => queries.map(() => ({ results: [] })),
+    } as unknown as D1Database;
+    await expect(createD1FoodAdapter(database).product("missing")).rejects.toMatchObject({ status: 404 });
+    expect(queries).toHaveLength(9);
+    expect(queries.some((sql) => /count\s*\(\*\)\s+as count from review_items/i.test(sql))).toBe(false);
   });
   it("requires explicit source selection and the publication binding", async () => {
     const directApp = createApp({ nomad: async () => ({ cities: [] }) as unknown as Dataset });
