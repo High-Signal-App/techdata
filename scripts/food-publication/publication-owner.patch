@@ -1,0 +1,11 @@
+--- a/scripts/publication.ts
++++ b/scripts/publication.ts
+@@ -60,7 +60,7 @@
+ });
+ 
+ export const AUTOMATIC_DISCOVERY_DROP_CEILING = 0.2;
+-export const AUTOMATIC_PUBLICATION_REPOSITORY = "Significant-Hobbies/food";
++export const AUTOMATIC_PUBLICATION_REPOSITORY = "High-Signal-App/techdata";
+ export const DENIED_EXTRACTION_RUN_IDS = new Set([29551181430, 29552807113]);
+ 
+ export const AUTOMATIC_PUBLICATION_FAMILIES = {

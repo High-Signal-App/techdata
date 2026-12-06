@@ -1,0 +1,1566 @@
+{
+  "publishedAt": "2026-11-12T13:55:16.220Z",
+  "sourceDigest": "454f993914a61bc5ce34dac561b46f2e3996b82e322987a5b91c247be798d69a",
+  "data": {
+    "products": [
+      {
+        "id": "prd_8fca52d81e3efe65fc331f06",
+        "gtin": "08904491200777",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/449/120/0777/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/890/449/120/0777/nutrition_en.9.400.jpg",
+        "brand": "MyFitFuel",
+        "name": "Collagen+",
+        "flavour": null,
+        "category": "other",
+        "netQuantityGrams": 250,
+        "servingSizeGrams": 11,
+        "marketedProtein": false,
+        "marketedReasons": [],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 75,
+        "nutrition": {
+          "calories": 364,
+          "proteinGrams": 91,
+          "carbohydrateGrams": 0,
+          "sugarGrams": 0,
+          "fatGrams": 0,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": 173.99999499320984,
+          "observedAt": "2026-09-03T07:06:07.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 25,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 100,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 100,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_24588cb3c30fa9ac42edfc2a",
+        "gtin": "08908008553738",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/800/855/3738/front_en.3.400.jpg",
+        "nutritionImageUrl": null,
+        "brand": "Myfitfuel",
+        "name": "Hydrolyzed Bovine Collagen",
+        "flavour": null,
+        "category": "other",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 11,
+        "marketedProtein": false,
+        "marketedReasons": [],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 40,
+          "proteinGrams": 10,
+          "carbohydrateGrams": null,
+          "sugarGrams": null,
+          "fatGrams": null,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": null,
+          "observedAt": "2024-03-08T09:54:41.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 25,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 100,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 100,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": null,
+            "reason": "missing_sugar_or_protein"
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_38fd135982a21cbb5aec256c",
+        "gtin": "08906113901659",
+        "imageUrl": null,
+        "nutritionImageUrl": null,
+        "brand": "Healthy Hey Nutrition",
+        "name": "JointRelief Collagen",
+        "flavour": null,
+        "category": "other",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 9,
+        "marketedProtein": false,
+        "marketedReasons": [],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 204.39999389648438,
+          "proteinGrams": 51.099998474121094,
+          "carbohydrateGrams": 0,
+          "sugarGrams": null,
+          "fatGrams": 0,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": 222.22000360488892,
+          "observedAt": "2025-11-05T08:39:57.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 25,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 100,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 100,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": null,
+            "reason": "missing_sugar_or_protein"
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_72e786ed65aab44271bf1273",
+        "gtin": "08906090641067",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/609/064/1067/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/890/609/064/1067/nutrition_en.5.400.jpg",
+        "brand": "Amul",
+        "name": "Protein Water",
+        "flavour": null,
+        "category": "ready_to_drink",
+        "netQuantityGrams": null,
+        "servingSizeGrams": null,
+        "marketedProtein": true,
+        "marketedReasons": ["protein"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "unverified",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 75,
+        "nutrition": {
+          "calories": 16,
+          "proteinGrams": 4,
+          "carbohydrateGrams": 0,
+          "sugarGrams": 0,
+          "fatGrams": 0,
+          "saturatedFatGrams": 0,
+          "fibreGrams": null,
+          "sodiumMg": 15.200000256299973,
+          "observedAt": "2026-04-12T17:42:54.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100ml"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 25,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 100,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 100,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_22fb3654d55594a5d455fd1f",
+        "gtin": "00720444435403",
+        "imageUrl": null,
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/072/044/443/5403/nutrition_en.4.400.jpg",
+        "brand": "Unknown brand",
+        "name": "Soya Protein Isolate",
+        "flavour": null,
+        "category": "other",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 30.6,
+        "marketedProtein": true,
+        "marketedReasons": ["protein"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "unverified",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 353,
+          "proteinGrams": 88.23999786376953,
+          "carbohydrateGrams": 6.327000141143799,
+          "sugarGrams": 0,
+          "fatGrams": 0,
+          "saturatedFatGrams": 0,
+          "fibreGrams": 5.048999786376953,
+          "sodiumMg": 582.0000171661377,
+          "observedAt": "2026-10-20T06:31:49.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.99716653364576,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 99.98866613458304,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 100.01133515012761,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": 1.4303115542144342,
+            "reason": null
+          }
+        }
+      },
+      {
+        "id": "prd_5ab3be771ab448003a64cf6b",
+        "gtin": "08908023100573",
+        "imageUrl": null,
+        "nutritionImageUrl": null,
+        "brand": "Miduty",
+        "name": "Marine Collagen 4x",
+        "flavour": null,
+        "category": "other",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 7,
+        "marketedProtein": false,
+        "marketedReasons": [],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 383,
+          "proteinGrams": 95.69999694824219,
+          "carbohydrateGrams": 0,
+          "sugarGrams": 0,
+          "fatGrams": 0,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": 300.00001192092896,
+          "observedAt": "2025-12-16T13:43:21.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.986944372909186,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 99.94777749163674,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 100.05224979451657,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_eff816b4178b09cfc6ee0588",
+        "gtin": "08690559015215",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/869/055/901/5215/front_en.4.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/869/055/901/5215/nutrition_en.6.400.jpg",
+        "brand": "Dardanel",
+        "name": "Ton light",
+        "flavour": null,
+        "category": "other",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 50,
+        "marketedProtein": false,
+        "marketedReasons": [],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 95,
+          "proteinGrams": 23.5,
+          "carbohydrateGrams": 0,
+          "sugarGrams": 0,
+          "fatGrams": 0.4000000059604645,
+          "saturatedFatGrams": 0.20000000298023224,
+          "fibreGrams": 0,
+          "sodiumMg": 393.0000066757202,
+          "observedAt": "2025-09-22T15:24:17.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.736842105263158,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 98.94736842105263,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 101.06382978723406,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0.21276596061726832,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": 0,
+            "reason": null
+          }
+        }
+      },
+      {
+        "id": "prd_c7768795e627a5c061b86ff3",
+        "gtin": "08907093061043",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/709/306/1043/front_en.5.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/890/709/306/1043/nutrition_en.7.400.jpg",
+        "brand": "Tasty Nibbles",
+        "name": "Canned Tuna In Water",
+        "flavour": null,
+        "category": "other",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 100,
+        "marketedProtein": false,
+        "marketedReasons": [],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 90,
+          "proteinGrams": 22,
+          "carbohydrateGrams": 0,
+          "sugarGrams": 0,
+          "fatGrams": 0.5,
+          "saturatedFatGrams": 0,
+          "fibreGrams": 0,
+          "sodiumMg": 75.00000298023224,
+          "observedAt": "2026-10-19T13:59:02.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.444444444444443,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 97.77777777777777,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 102.27272727272727,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": 0,
+            "reason": null
+          }
+        }
+      },
+      {
+        "id": "prd_c4f351878c87f6d4393bca65",
+        "gtin": "08908008998126",
+        "imageUrl": null,
+        "nutritionImageUrl": null,
+        "brand": "Unknown brand",
+        "name": "Shrimp",
+        "flavour": null,
+        "category": "other",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 113,
+        "marketedProtein": false,
+        "marketedReasons": [],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 50,
+        "nutrition": {
+          "calories": 79.6460189819336,
+          "proteinGrams": 19.469026565551758,
+          "carbohydrateGrams": null,
+          "sugarGrams": null,
+          "fatGrams": null,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": null,
+          "observedAt": "2022-07-20T14:32:12.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.44444407192278,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 97.77777628769113,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 102.27272883131484,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": null,
+            "reason": "missing_sugar_or_protein"
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_bf554ed07e6791348aca6131",
+        "gtin": "08908015543050",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/801/554/3050/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/890/801/554/3050/nutrition_en.5.400.jpg",
+        "brand": "Green Protein",
+        "name": "Black currant flavoured pea protein",
+        "flavour": null,
+        "category": "other",
+        "netQuantityGrams": null,
+        "servingSizeGrams": null,
+        "marketedProtein": true,
+        "marketedReasons": ["protein"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 81,
+          "proteinGrams": 19.700000762939453,
+          "carbohydrateGrams": 7.599999904632568,
+          "sugarGrams": 0,
+          "fatGrams": 0,
+          "saturatedFatGrams": 0,
+          "fibreGrams": 0,
+          "sodiumMg": null,
+          "observedAt": "2024-10-27T10:15:54.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.320988596221547,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 97.28395438488619,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 102.79187419167633,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": 0,
+            "reason": null
+          }
+        }
+      },
+      {
+        "id": "prd_a0c0f347452aa670a04d2e5a",
+        "gtin": "05056307356178",
+        "imageUrl": null,
+        "nutritionImageUrl": null,
+        "brand": "MyProtein",
+        "name": "Clear Whey Isolate Peach",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 24,
+        "marketedProtein": true,
+        "marketedReasons": ["protein", "whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 344,
+          "proteinGrams": 83.4000015258789,
+          "carbohydrateGrams": 2.240000009536743,
+          "sugarGrams": 0.12999999523162842,
+          "fatGrams": 0.10999999940395355,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": 43.99999976158142,
+          "observedAt": "2026-04-29T08:29:22.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.244186490081077,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96.97674596032431,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 103.11750410857525,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0.0389688227977099,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_40e346bdcc056ccd6c526612",
+        "gtin": "05059883230511",
+        "imageUrl": null,
+        "nutritionImageUrl": null,
+        "brand": "My Protein",
+        "name": "Clear Whey Isolate Cola flavour",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 25,
+        "marketedProtein": true,
+        "marketedReasons": ["protein", "whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 344,
+          "proteinGrams": 83.19999694824219,
+          "carbohydrateGrams": 2.4000000953674316,
+          "sugarGrams": null,
+          "fatGrams": 0.07999999821186066,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": 159.9999964237213,
+          "observedAt": "2024-08-22T12:50:43.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.186045624489008,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96.74418249795603,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 103.36538840680447,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": null,
+            "reason": "missing_sugar_or_protein"
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_4586473010742d72fa2b8dd0",
+        "gtin": "08900740227137",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/074/022/7137/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/890/074/022/7137/nutrition_en.7.400.jpg",
+        "brand": "One Science",
+        "name": "ISO GOLD WHEY PROTEIN ISOLATE",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 30,
+        "marketedProtein": true,
+        "marketedReasons": ["protein", "whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "unverified",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 75,
+        "nutrition": {
+          "calories": 373,
+          "proteinGrams": 90,
+          "carbohydrateGrams": 1.6699999570846558,
+          "sugarGrams": 1.3300000429153442,
+          "fatGrams": 1,
+          "saturatedFatGrams": 0.6669999957084656,
+          "fibreGrams": null,
+          "sodiumMg": 333.0000042915344,
+          "observedAt": "2024-08-13T11:42:37.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.128686327077748,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96.51474530831099,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 103.61111111111111,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0.3694444563653734,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0.18527777658568487,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_0ad7da2bbad077d563accb73",
+        "gtin": "08900740227120",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/074/022/7120/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/890/074/022/7120/nutrition_en.7.400.jpg",
+        "brand": "One Science Nutrition",
+        "name": "ISO Gold Whey Protein Isolate",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": 30,
+        "servingSizeGrams": 30,
+        "marketedProtein": true,
+        "marketedReasons": ["protein", "whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "unverified",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 88,
+        "nutrition": {
+          "calories": 373,
+          "proteinGrams": 90,
+          "carbohydrateGrams": 1.6699999570846558,
+          "sugarGrams": 1.3300000429153442,
+          "fatGrams": 1,
+          "saturatedFatGrams": 0.6669999957084656,
+          "fibreGrams": null,
+          "sodiumMg": 333.0000042915344,
+          "observedAt": "2025-09-02T04:58:53.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.128686327077748,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96.51474530831099,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 103.61111111111111,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0.3694444563653734,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0.18527777658568487,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_62ee39a56605898385eff8e2",
+        "gtin": "08906067022028",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/606/702/2028/front_en.3.400.jpg",
+        "nutritionImageUrl": null,
+        "brand": "Muscle Blaze",
+        "name": "Raw Whey Isolate 90%",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 30,
+        "marketedProtein": true,
+        "marketedReasons": ["whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 373.3333435058594,
+          "proteinGrams": 90,
+          "carbohydrateGrams": 1.2000000476837158,
+          "sugarGrams": null,
+          "fatGrams": 1.2000000476837158,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": null,
+          "observedAt": "2025-01-20T13:24:23.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.107142200275362,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96.42856880110145,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 103.7037065294054,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": null,
+            "reason": "missing_sugar_or_protein"
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_2cd336dbaf591558a04961ce",
+        "gtin": "00048107239718",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/004/810/723/9718/front_en.3.400.jpg",
+        "nutritionImageUrl": null,
+        "brand": "GNC",
+        "name": "Pure Isolate Whey (Blueberry)",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": null,
+        "marketedProtein": true,
+        "marketedReasons": ["whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 345.7300109863281,
+          "proteinGrams": 83.33000183105469,
+          "carbohydrateGrams": 1,
+          "sugarGrams": 0,
+          "fatGrams": 0.9300000071525574,
+          "saturatedFatGrams": 0,
+          "fibreGrams": null,
+          "sodiumMg": 133.33000242710114,
+          "observedAt": "2025-01-07T12:16:50.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.10262319817818,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96.41049279271272,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 103.72314994282303,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_ff00906dd600abb10887fb57",
+        "gtin": "08906133020002",
+        "imageUrl": null,
+        "nutritionImageUrl": null,
+        "brand": "Nakpro",
+        "name": "Whey Protein Isolate Unflavored",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 34,
+        "marketedProtein": true,
+        "marketedReasons": ["protein", "whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 374,
+          "proteinGrams": 90,
+          "carbohydrateGrams": 2.5,
+          "sugarGrams": null,
+          "fatGrams": 0.2939999997615814,
+          "saturatedFatGrams": 0.058800000697374344,
+          "fibreGrams": null,
+          "sodiumMg": 0.20599999697878957,
+          "observedAt": "2024-08-16T03:14:02.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.06417112299465,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96.2566844919786,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 103.8888888888889,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": null,
+            "reason": "missing_sugar_or_protein"
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0.01633333352704843,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_2dcb02ebbc5c37bbde8eb51e",
+        "gtin": "08908019040265",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/801/904/0265/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/890/801/904/0265/nutrition_en.5.400.jpg",
+        "brand": "Protyze",
+        "name": "Clear Whey Protein , Nimbu Pani",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 32,
+        "marketedProtein": true,
+        "marketedReasons": ["protein", "whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 312,
+          "proteinGrams": 75,
+          "carbohydrateGrams": 3.119999885559082,
+          "sugarGrams": 1.559999942779541,
+          "fatGrams": 0,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": 93.80000084638596,
+          "observedAt": "2024-11-17T04:40:58.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24.03846153846154,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96.15384615384616,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 104,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0.5199999809265137,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_e5d716117fc2414f64a6fc08",
+        "gtin": "08908019040289",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/801/904/0289/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/890/801/904/0289/nutrition_en.5.400.jpg",
+        "brand": "Protyze",
+        "name": "Clear whey",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 32,
+        "marketedProtein": true,
+        "marketedReasons": ["whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "unverified",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 75,
+        "nutrition": {
+          "calories": 312.5,
+          "proteinGrams": 75,
+          "carbohydrateGrams": 3.125,
+          "sugarGrams": 1.5625,
+          "fatGrams": 0,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": 93.75,
+          "observedAt": "2026-10-24T02:59:58.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 104.16666666666667,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0.5208333333333333,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_9fdf98155cd90d78cb6ac660",
+        "gtin": "08908019040258",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/801/904/0258/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/890/801/904/0258/nutrition_en.5.400.jpg",
+        "brand": "Protyze",
+        "name": "Clear Whey Protein",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 32,
+        "marketedProtein": true,
+        "marketedReasons": ["protein", "whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 312.5,
+          "proteinGrams": 75,
+          "carbohydrateGrams": 3.125,
+          "sugarGrams": 1.5625,
+          "fatGrams": 0,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": 93.75,
+          "observedAt": "2026-10-03T17:47:55.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 104.16666666666667,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0.5208333333333333,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_d28c9a08181b011648d6c825",
+        "gtin": "08939112781762",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/893/911/278/1762/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/893/911/278/1762/nutrition_en.5.400.jpg",
+        "brand": "Naturaltein",
+        "name": "Whey Isolate Protein Powder",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 30,
+        "marketedProtein": true,
+        "marketedReasons": ["protein", "whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "unverified",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 75,
+        "nutrition": {
+          "calories": 375,
+          "proteinGrams": 90,
+          "carbohydrateGrams": 1.600000023841858,
+          "sugarGrams": 0.30000001192092896,
+          "fatGrams": 0.8999999761581421,
+          "saturatedFatGrams": 0,
+          "fibreGrams": 0,
+          "sodiumMg": 108.99999737739563,
+          "observedAt": "2026-03-16T14:45:00.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 24,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 96,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 104.16666666666667,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0.08333333664470248,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": 0,
+            "reason": null
+          }
+        }
+      },
+      {
+        "id": "prd_c143aa9a52b3e8001344f0a9",
+        "gtin": "08906116954041",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/890/611/695/4041/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/890/611/695/4041/nutrition_en.5.400.jpg",
+        "brand": "MuscleBlaze",
+        "name": "Protein Powder",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 30,
+        "marketedProtein": true,
+        "marketedReasons": ["protein"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 376.6666564941406,
+          "proteinGrams": 90,
+          "carbohydrateGrams": 1.6670000553131104,
+          "sugarGrams": null,
+          "fatGrams": 1,
+          "saturatedFatGrams": 1,
+          "fibreGrams": null,
+          "sodiumMg": null,
+          "observedAt": "2025-07-28T08:06:14.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 23.893805955027513,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 95.57522382011005,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 104.62962680392795,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": null,
+            "reason": "missing_sugar_or_protein"
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0.2777777777777778,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_247cdb15e67d8a8e99030265",
+        "gtin": "08906197490018",
+        "imageUrl": null,
+        "nutritionImageUrl": null,
+        "brand": "One Science Nutrition",
+        "name": "100% ISO GOLD Whey Protein Isolate Chocolate Charge",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 32.5,
+        "marketedProtein": true,
+        "marketedReasons": ["protein", "whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 347.69232177734375,
+          "proteinGrams": 83.07691955566406,
+          "carbohydrateGrams": 1.5384615659713745,
+          "sugarGrams": null,
+          "fatGrams": 0.9230769276618958,
+          "saturatedFatGrams": 0.6153846383094788,
+          "fibreGrams": null,
+          "sodiumMg": null,
+          "observedAt": "2026-07-07T12:58:53.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 23.893803329043635,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 95.57521331617454,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 104.62963830296432,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": null,
+            "reason": "missing_sugar_or_protein"
+          },
+          "saturatedFatPer25gProtein": {
+            "value": 0.1851851999330429,
+            "reason": null
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      },
+      {
+        "id": "prd_8df0e966d2966e35eb4e819d",
+        "gtin": "05059883468013",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/505/988/346/8013/front_en.3.400.jpg",
+        "nutritionImageUrl": "https://images.openfoodfacts.org/images/products/505/988/346/8013/nutrition_en.6.400.jpg",
+        "brand": "MYPROTEIN",
+        "name": "Impact Whey Isolate India",
+        "flavour": null,
+        "category": "protein_powder",
+        "netQuantityGrams": null,
+        "servingSizeGrams": 30,
+        "marketedProtein": true,
+        "marketedReasons": ["protein", "whey"],
+        "nutritionallyProteinDense": null,
+        "nutritionReasons": [],
+        "nutritionStatus": "unverified",
+        "nutritionEvidenceAuthority": "community",
+        "nutritionEvidenceUrl": null,
+        "nutritionEvidenceKind": null,
+        "ingredientStatus": "missing",
+        "ingredientEvidenceUrl": null,
+        "ingredientEvidenceKind": null,
+        "ingredientTerminalOutcome": null,
+        "completeness": 63,
+        "nutrition": {
+          "calories": 370,
+          "proteinGrams": 88.0999984741211,
+          "carbohydrateGrams": 2.5333333015441895,
+          "sugarGrams": 1.6666666269302368,
+          "fatGrams": 0.800000011920929,
+          "saturatedFatGrams": null,
+          "fibreGrams": null,
+          "sodiumMg": 291.00000858306885,
+          "observedAt": "2026-10-22T14:30:04.000Z",
+          "labelVerifiedAt": null,
+          "basis": "per_100g"
+        },
+        "metrics": {
+          "proteinPer100Calories": {
+            "value": 23.810810398411107,
+            "reason": null
+          },
+          "proteinCaloriePercentage": {
+            "value": 95.24324159364443,
+            "reason": null
+          },
+          "caloriesFor25gProtein": {
+            "value": 104.99432644958715,
+            "reason": null
+          },
+          "sugarPer25gProtein": {
+            "value": 0.47294740516363665,
+            "reason": null
+          },
+          "saturatedFatPer25gProtein": {
+            "value": null,
+            "reason": "missing_saturated_fat_or_protein"
+          },
+          "fibrePer100Calories": {
+            "value": null,
+            "reason": "missing_fibre_or_calories"
+          }
+        }
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "pageSize": 24,
+      "total": 22673,
+      "pages": 945
+    },
+    "trustedDefault": false,
+    "filters": {
+      "q": "",
+      "category": "all",
+      "trust": "all",
+      "marketed": "all",
+      "dense": "all",
+      "verification": "all",
+      "ingredientVerification": "all",
+      "scope": "all",
+      "minCompleteness": 0,
+      "sort": "protein_density",
+      "order": "desc",
+      "page": 1,
+      "pageSize": 24
+    }
+  }
+}
