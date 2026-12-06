@@ -21,6 +21,8 @@ concurrency:
 
 jobs:
   open-food-facts:
+    # A manual stage qualifies the handoff before enabling recurring collection.
+    if: github.event_name == 'workflow_dispatch' || vars.FOOD_PUBLICATION_READY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
