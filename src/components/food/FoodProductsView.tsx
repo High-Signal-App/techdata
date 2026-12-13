@@ -105,7 +105,7 @@ export default function FoodProductsView() {
     undefined,
     true,
     (response, url) => {
-      if (Array.isArray(response?.data?.products)) searchUsage.complete(url);
+      if (Array.isArray(response?.data?.products)) searchUsage.complete(url, response.data.products.length);
     },
   );
   const detailResource = useJsonResource<FoodEnvelope<FoodProduct>>(
