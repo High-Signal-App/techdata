@@ -91,6 +91,15 @@ describe("public source-backed documents", () => {
     };
     expect(buildPublicMarkdown(hostile, "")["/papers/"]).toContain(String.raw`\[x\]\(http://\[\) \<script\>`);
   });
+  it("keeps cached discovery and Markdown links within the requested origin", async () => {
+    for (const host of [origin, "https://preview.example", origin]) {
+      const response = await publicReadability(new Request(`${host}/api/ai`), host);
+      expect(await response?.text()).toContain(`"${host}/ph/"`);
+      const markdown = await publicReadability(new Request(`${host}/ph.md`), host);
+      expect(markdown?.headers.get("Link")).toContain(`<${host}/llms.txt>`);
+    }
+  });
+
   it("negotiates by quality and preserves HTML variation", async () => {
     for (const accept of ["*/*", "text/markdown;q=0", "text/markdown;q=0.5,text/html;q=1", "text/markdown,text/html"])
       expect(await publicReadability(new Request(origin + "/", { headers: { accept } }))).toBeNull();

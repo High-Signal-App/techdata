@@ -9,6 +9,9 @@
  * routes the UI calls.
  */
 import type { CollectionSummary, Provenance, SearchHit } from "../types";
+import { speakerLabel } from "./attribution";
+
+export { speakerLabel } from "./attribution";
 
 export const PODCASTS_API_BASE = "https://api.podcasts.highsignal.app/api";
 export const PODCASTS_SITE = "https://podcasts.highsignal.app";
@@ -268,10 +271,6 @@ export function createPodcastsAdapter(opts: { base?: string; fetch?: Fetcher; no
 export type PodcastsAdapter = ReturnType<typeof createPodcastsAdapter>;
 
 /** The API only names verified speakers; everything else is labelled, never guessed. */
-export function speakerLabel(c: Pick<Claim, "attributionStatus" | "personName">): string {
-  return c.attributionStatus === "verified_speaker" && c.personName ? c.personName : "unverified speaker";
-}
-
 /** Human label for how the transcript was obtained (drives whether timestamps exist). */
 export function transcriptLabel(kind: string | null | undefined): string {
   switch (kind) {

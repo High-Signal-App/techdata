@@ -62,6 +62,99 @@ const get = async (path: string) => {
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 };
 
+describe("public workbench comparison", () => {
+  const request = (records: unknown) => `/api/compare?${new URLSearchParams({ records: JSON.stringify(records) })}`;
+
+  it("compares exact public records and keeps missing records, source data and zero values distinct", async () => {
+    const read = vi.fn(async () =>
+      Response.json([{ slug: "first-tool", name: "First Tool", categories: ["Developer"] }]),
+    );
+    const lookup = createPublicationReader(read);
+    const source = createApp({
+      nomad: async () => dataset,
+      phPublishedProduct: lookup.product,
+      food: () =>
+        createFoodAdapter({
+          base: "https://food.example/api",
+          fetch: async (url) =>
+            new URL(url).pathname.endsWith("/recipes")
+              ? Response.json({
+                  recipes: [{ id: "salad", title: "Salad", nutrition: { servingBasis: "1 serving", protein: "15 g" } }],
+                  collectedAt: "2026-11-17",
+                })
+              : Response.json({
+                  id: "fixture-food",
+                  name: "Fixture Food",
+                  nutrition: { basis: "per 100 g", sugarGrams: 0, observedAt: "2026-11-15" },
+                }),
+        }),
+    });
+    const response = await source.request(
+      request([
+        { collection: "/food/products/", id: "fixture-food" },
+        { collection: "/ph/", id: "first-tool" },
+        { collection: "/food/recipes/", id: "salad" },
+        { collection: "/nomad/", id: "definitely-missing" },
+      ]),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      data: {
+        comparable: true,
+        groups: [
+          {
+            collection: "/food/products/",
+            records: [{ id: "fixture-food", nutrition: { basis: "per 100 g", sugarGrams: 0 } }],
+          },
+          { collection: "/ph/", records: [{ id: "first-tool", capture: { revision: phPublication.exportedAt } }] },
+          { collection: "/food/recipes/", records: [{ id: "salad", capture: { collectedAt: "2026-11-17" } }] },
+        ],
+        unavailable: [{ collection: "/nomad/", id: "definitely-missing", reason: "not_found" }],
+      },
+    });
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps fast records when one comparison source times out", async () => {
+    vi.useFakeTimers();
+    try {
+      const nomad = dataset.cities.find((city) => city.slug === "lisbon-portugal");
+      expect(nomad).toBeDefined();
+      const source = createApp({
+        nomad: async () => dataset,
+        food: () => createFoodAdapter({ fetch: () => new Promise<Response>(() => undefined) }),
+      });
+      const response = source.request(
+        request([
+          { collection: "/food/products/", id: "slow-food" },
+          { collection: "/nomad/", id: "lisbon-portugal" },
+        ]),
+      );
+      await vi.advanceTimersByTimeAsync(7_500);
+      expect(await (await response).json()).toMatchObject({
+        data: {
+          comparable: false,
+          groups: [{ collection: "/nomad/", records: [{ id: "lisbon-portugal" }] }],
+          unavailable: [{ collection: "/food/products/", id: "slow-food", reason: "unavailable" }],
+        },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rejects duplicate, out-of-scope and oversized comparisons before reading any data", async () => {
+    const nomad = vi.fn(async () => dataset);
+    const source = createApp({ nomad });
+    const ref = { collection: "/nomad/", id: "lisbon-portugal" };
+    for (const records of [[ref, ref], [ref, { collection: "/api/private", id: "secret" }], Array(9).fill(ref)]) {
+      expect((await source.request(request(records))).status).toBe(400);
+    }
+    expect((await source.request("/api/compare?records=%")).status).toBe(400);
+    expect(nomad).not.toHaveBeenCalled();
+  });
+});
+
 describe("published Product Hunt catalog API", () => {
   const items = [
     { slug: "first", name: "First", tagline: "", categories: ["Productivity"] },

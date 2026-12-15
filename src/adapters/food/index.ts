@@ -198,6 +198,18 @@ export function createFoodAdapter(opts: { base?: string; fetch?: Fetcher; now?: 
       };
     },
 
+    async recipe(id: string) {
+      const result = await recipes(new URLSearchParams());
+      if (!Array.isArray(result.data?.recipes)) throw new FoodUpstreamError(502, `${base}/recipes`);
+      const recipe = result.data.recipes.find((row) => row.id === id);
+      return recipe
+        ? {
+            data: { ...recipe, url: publicFoodUrl(recipe.url) },
+            provenance: { ...result.provenance, collectedAt: result.data.collectedAt ?? null },
+          }
+        : null;
+    },
+
     async product(id: string) {
       if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) throw new FoodUpstreamError(404, `${base}/products`);
       const result = await get<FoodProduct>(`/products/${id}`);

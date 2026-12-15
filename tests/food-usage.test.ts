@@ -25,6 +25,24 @@ describe("Food usage", () => {
     expect(track.mock.calls).toEqual([["food.products_search_succeeded"]]);
   });
 
+  it.each([
+    ["food.recipes_search_succeeded", "food.recipes_search_empty"],
+    ["food.products_search_succeeded", "food.products_search_empty"],
+  ] as const)("separates empty results from %s without extra events or query text", (success, empty) => {
+    const track = browser();
+    const usage = createFoodUsageRequest(success);
+    const first = "/search?q=private-first";
+    const second = "/search?q=private-second";
+    usage.expect(first);
+    usage.complete(second, 0);
+    usage.complete(first, 0);
+    usage.complete(first, 0);
+    usage.expect(second);
+    usage.complete(second, 2);
+    usage.complete(second, 0);
+    expect(track.mock.calls).toEqual([[empty], [success]]);
+  });
+
   it("cancels a pending action when it is superseded", () => {
     const track = browser();
     const usage = createFoodUsageRequest("food.product_lookup_succeeded");

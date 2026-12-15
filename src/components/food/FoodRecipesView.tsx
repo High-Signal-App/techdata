@@ -44,7 +44,7 @@ export default function FoodRecipesView() {
     undefined,
     true,
     (response, url) => {
-      if (Array.isArray(response?.data?.recipes)) searchUsage.complete(url);
+      if (Array.isArray(response?.data?.recipes)) searchUsage.complete(url, response.data.recipes.length);
     },
   );
   const page = resource.data?.data;

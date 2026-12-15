@@ -1,5 +1,6 @@
 export const VIEWS_KEY = "techdata:views:v1";
 export const MAX_VIEWS = 50;
+export const MAX_VIEW_QUERY_LENGTH = 16_000;
 export const VIEW_PATHS = [
   "/nomad/",
   "/ph/",
@@ -43,10 +44,12 @@ export function validateView(value: unknown): SavedView | null {
     !v.name.trim() ||
     v.name.length > 80 ||
     typeof v.query !== "string" ||
-    v.query.length > 16000
+    v.query.length > MAX_VIEW_QUERY_LENGTH
   )
     return null;
-  return { name: v.name.trim(), collection: v.collection, query: serializeQuery(v.query) };
+  const query = serializeQuery(v.query);
+  if (query.length > MAX_VIEW_QUERY_LENGTH) return null;
+  return { name: v.name.trim(), collection: v.collection, query };
 }
 
 export function dedupeViews(views: SavedView[]): SavedView[] {
