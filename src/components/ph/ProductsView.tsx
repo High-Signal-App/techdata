@@ -3,7 +3,6 @@ import { ActiveFilters, FacetFilter, FilterBar, FilterSearch, useUrlFilters } fr
 import { KeyValueList, Provenance, RecordDetail, RecordLayout } from "@saas-maker/ui/blocks/record-detail";
 import { RecordDetailSkeleton } from "@saas-maker/ui/blocks/skeletons";
 import { Button } from "@saas-maker/ui/components/button";
-import type { DataColumn } from "@saas-maker/ui/components/data-table";
 import { ErrorState } from "@saas-maker/ui/components/error-state";
 import type { ExportColumn } from "@saas-maker/ui/lib/export";
 import type { FilterDef, FilterState } from "@saas-maker/ui/lib/filters";
@@ -12,7 +11,6 @@ import * as React from "react";
 import { PH_META } from "../../adapters/ph/meta";
 import { loadPhQuery, type PhSort, type Product } from "../../adapters/ph/query";
 import { afterPhPaint, type PhPreview, type PhSummary, summaryPage } from "../../adapters/ph/summary";
-import { pinFromColumns } from "../../lib/compare";
 import {
   getResearchTrace,
   type ResearchEvent,
@@ -23,18 +21,14 @@ import { today, useUrlParam } from "../../lib/url-state";
 import PinButton from "../views/PinButton";
 import SaveView from "../views/SaveView";
 import DataTable from "../views/ViewTable";
+import { columns, host, pinProduct } from "./product-pins";
+
+export { columns } from "./product-pins";
 
 const defs: FilterDef<Product>[] = [
   { kind: "facet", id: "category", label: "category", value: (p) => p.categories },
   { kind: "facet", id: "website", label: "has website", value: (p) => (p.website_url ? "yes" : "no") },
 ];
-function host(url: string | null) {
-  try {
-    return url ? new URL(url).host : "not recorded";
-  } catch {
-    return "not recorded";
-  }
-}
 function link(url: string | null, label: string) {
   if (!url || !/^https?:\/\//i.test(url)) return "not recorded";
   return (
@@ -43,22 +37,6 @@ function link(url: string | null, label: string) {
     </a>
   );
 }
-export const columns: DataColumn<Product>[] = [
-  { id: "name", header: "name", value: (p) => p.name, hideable: false, minWidth: "12rem" },
-  {
-    id: "tagline",
-    header: "tagline",
-    value: (p) => p.tagline,
-    cell: (p) => <span className="block max-w-96 truncate text-muted-foreground">{p.tagline ?? "not recorded"}</span>,
-  },
-  {
-    id: "categories",
-    header: "categories",
-    value: (p) => p.categories.join(", "),
-    cell: (p) => <span className="block max-w-64 truncate">{p.categories.join(", ") || "not recorded"}</span>,
-  },
-  { id: "website_url", header: "website host", value: (p) => host(p.website_url) },
-];
 const productRowId = (product: Product) => product.slug;
 const exportColumns = ["slug", "name", "tagline", "description", "website_url", "categories", "producthunt_url"].map(
   (id) => ({ id, value: (p: Product) => p[id as keyof Product] }),
@@ -244,11 +222,7 @@ export default function ProductsView({
     }
   }, [detail, slug]);
   const provenance = showingSummary ? summary.provenance : result.provenance;
-  const pin = React.useCallback(
-    (p: Product) =>
-      pinFromColumns("/ph/", p.slug, p.name, p, columns, provenance, "product", {}, p.producthunt_url ?? undefined),
-    [provenance],
-  );
+  const pin = React.useCallback((p: Product) => pinProduct(p, provenance), [provenance]);
   const openProduct = React.useCallback(
     (product: Product) => {
       recordResearchEvent({ type: "result_selected" });
