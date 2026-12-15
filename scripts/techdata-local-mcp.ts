@@ -18,6 +18,7 @@ import { z } from "zod";
 import { createResearchTrace, type ResearchEventInput } from "../src/lib/research-trace-core.ts";
 import { compareWorkbenchRecords, loadWorkbenchPin, workbenchCompareTool } from "./techdata-local-compare.ts";
 import { type LocalProductHunt, openLocalProductHunt } from "./techdata-local-product-hunt.ts";
+import { editTechDataSavedViews, savedViewsTool } from "./techdata-local-saved-views.ts";
 import { editWorkbenchTray, workbenchTrayTool } from "./techdata-local-tray.ts";
 import { prepareWorkbenchViewLayout, workbenchViewLayoutTool } from "./techdata-local-view-layout.ts";
 import {
@@ -49,6 +50,7 @@ const record = z.strictObject({ slug: z.string().trim().min(1).max(256) });
 const annotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: false };
 
 const localTools: Tool[] = [
+  savedViewsTool,
   {
     name: searchTool,
     description:
@@ -219,6 +221,10 @@ export function buildTechDataLocalMcp(
     );
 
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
+    if (params.name === savedViewsTool.name) {
+      const response = editTechDataSavedViews(params.arguments);
+      return typeof response === "string" ? failure(response) : result(response);
+    }
     if (params.name === workbenchViewLayoutTool.name) return prepareWorkbenchViewLayout(params.arguments);
     if (params.name === workbenchCompareTool.name) {
       return await compareWorkbenchRecords(params.arguments, lookupPublicRecord, getCatalog, signal);
