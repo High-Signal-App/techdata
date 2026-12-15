@@ -3,6 +3,7 @@ import { Input } from "@saas-maker/ui/components/input";
 import * as React from "react";
 import { useSavedViews } from "../../lib/local-lists";
 import { viewUrl } from "../../lib/views";
+import SavedViewsTransfer from "./SavedViewsTransfer";
 
 /** Height is identical on the server, at hydration and after storage loads. */
 export default function SavedViews() {
@@ -12,6 +13,7 @@ export default function SavedViews() {
   return (
     <section aria-label="saved views" className="flex h-48 flex-col gap-2">
       <h2 className="ui-case text-xs text-muted-foreground">saved views</h2>
+      <SavedViewsTransfer items={items} update={update} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {items.length ? (
           <ul className="space-y-2">

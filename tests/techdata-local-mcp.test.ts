@@ -15,6 +15,7 @@ import {
 import { expect, it, vi } from "vitest";
 import { buildTechDataLocalMcp } from "../scripts/techdata-local-mcp";
 import { openLocalProductHunt } from "../scripts/techdata-local-product-hunt";
+import { canApplySavedViewsFile, exportSavedViews, validateSavedViewsFile } from "../src/lib/saved-views-file";
 
 const path = fileURLToPath(new URL("./fixtures/ph/sample.parquet", import.meta.url));
 const identity = { name: "techdata-fixture-consumer", version: "1.0.0" };
@@ -362,6 +363,7 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
     const { tools } = await client.listTools();
     expect(tools.map(({ name }) => name)).toEqual([
       "list_techdata_collections",
+      "edit_techdata_saved_views",
       "search_full_product_hunt_catalog",
       "get_full_product_hunt_product",
       "export_full_product_hunt_catalog",
@@ -548,6 +550,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
     expect(fresh.tools.map(({ name }) => name)).toEqual([
       "list_techdata_collections",
       "search_techdata",
+      "edit_techdata_saved_views",
       "search_full_product_hunt_catalog",
       "get_full_product_hunt_product",
       "export_full_product_hunt_catalog",
@@ -566,6 +569,7 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
     recovered.onclose?.();
     const localOnly = await client.listTools();
     expect(localOnly.tools.map(({ name }) => name)).toEqual([
+      "edit_techdata_saved_views",
       "search_full_product_hunt_catalog",
       "get_full_product_hunt_product",
       "export_full_product_hunt_catalog",
@@ -577,6 +581,69 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
     expect(malformed.listTools).toHaveBeenCalledTimes(2);
     await vi.waitFor(() => expect(malformed.close).toHaveBeenCalledOnce());
     expect(open).not.toHaveBeenCalled();
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+it("round-trips a saved-view file locally and leaves the export baseline intact", async () => {
+  const open = vi.fn(async () => {
+    throw new Error("No catalog expected");
+  });
+  const connect = vi.fn(async () => {
+    throw new Error("No hosted call expected");
+  });
+  const server = buildTechDataLocalMcp(open, connect);
+  const client = new Client(identity);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const original = { name: "Italy", collection: "/nomad/" as const, query: "q=italy" };
+  const workspace = exportSavedViews([original]);
+  const view = {
+    name: "Plants",
+    collection: "/food/products/",
+    query: "columns=name,calories&q=plant&sort=calories:asc",
+  };
+  const run = (operation: string, args = {}) =>
+    client.callTool({ name: "edit_techdata_saved_views", arguments: { operation, workspace, ...args } });
+  try {
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    const created = await run("save", { view });
+    const edited = validateSavedViewsFile(
+      (created.structuredContent as { workspace?: unknown } | undefined)?.workspace,
+    );
+    expect(edited?.baseViews).toEqual([original]);
+    expect(edited?.views).toHaveLength(2);
+    if (!edited) throw new Error("Expected a browser-readable saved-views file");
+    expect(canApplySavedViewsFile(edited, [original])).toBe(true);
+    expect(canApplySavedViewsFile(edited, [{ ...original, name: "My current view" }])).toBe(false);
+    expect(canApplySavedViewsFile(edited, edited.views)).toBe(false);
+    const target = { collection: view.collection, query: view.query };
+    const opened = await run("open", { workspace: edited, target });
+    const selected = (opened.structuredContent as { view?: { name: string; path: string } } | undefined)?.view;
+    expect(selected).toMatchObject({ name: "Plants" });
+    if (!selected) throw new Error("Expected an openable saved view");
+    const openedUrl = new URL(selected.path, "https://data.highsignal.app");
+    expect(openedUrl.pathname).toBe("/food/products/");
+    expect(openedUrl.searchParams.get("columns")).toBe("name,calories");
+    expect(openedUrl.searchParams.get("sort")).toBe("calories:asc");
+    const renamed = await run("rename", { workspace: edited, target, name: "Plant foods" });
+    const renamedFile = validateSavedViewsFile(
+      (renamed.structuredContent as { workspace?: unknown } | undefined)?.workspace,
+    );
+    expect(renamedFile?.views).toEqual(expect.arrayContaining([expect.objectContaining({ name: "Plant foods" })]));
+    const removed = await run("remove", {
+      workspace: edited,
+      target: { collection: original.collection, query: original.query },
+    });
+    expect(
+      validateSavedViewsFile((removed.structuredContent as { workspace?: unknown } | undefined)?.workspace)?.views,
+    ).toHaveLength(1);
+    expect((await run("save", { view: { ...view, collection: "//other.example/" } })).isError).toBe(true);
+    expect((await run("list", { workspace: { ...workspace, views: [original, original] } })).isError).toBe(true);
+    expect(open).not.toHaveBeenCalled();
+    expect(connect).not.toHaveBeenCalled();
   } finally {
     await client.close();
     await server.close();
