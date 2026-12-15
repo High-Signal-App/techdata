@@ -22,18 +22,24 @@ const description = product
 <Console title={product?.name ?? "Product unavailable"} heading={product?.name ?? "Product unavailable"} description={description} nav="ph-products" breadcrumbs={[{ label: "PH Catalog", href: "/ph/" }, { label: "catalog", href: "/ph/catalog/" }, { label: product?.name ?? "unavailable" }]} noindex={!product}>
   {product ? <article class="max-w-3xl space-y-6">
     <p class="text-lg text-muted-foreground">{product.tagline}</p>
-    <ProductComparison
-      client:load
-      product={{
-        slug: product.slug,
-        name: product.name,
-        tagline: product.tagline,
-        categories: product.categories,
-        producthunt_url: product.producthunt_url,
-        website_url: website ?? null,
-      }}
-      hasRelated={product.related.length > 0}
-    />
+    <div class="min-h-16">
+      <ProductComparison
+        client:only="react"
+        product={{
+          slug: product.slug,
+          name: product.name,
+          tagline: product.tagline,
+          categories: product.categories,
+          producthunt_url: product.producthunt_url,
+          website_url: website ?? null,
+        }}
+        hasRelated={product.related.length > 0}
+      >
+        <a slot="fallback" class="underline underline-offset-4" href={product.related.length ? "#related-heading" : "/ph/catalog/"}>
+          {product.related.length ? "Related products" : "Browse the product catalog"}
+        </a>
+      </ProductComparison>
+    </div>
     <section class="rounded-lg border border-border p-5 space-y-3" aria-labelledby="description-heading">
       <h2 id="description-heading" class="text-base font-medium">What the product does</h2>
       <p class="whitespace-pre-line break-words leading-7">{product.description}</p>
