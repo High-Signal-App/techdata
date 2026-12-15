@@ -2,15 +2,17 @@ import { KeyValueList, Provenance } from "@saas-maker/ui/blocks/record-detail";
 import { groupPins, pinKey } from "../../lib/compare";
 import { usePins } from "../../lib/local-lists";
 import PinButton from "./PinButton";
+import PinTransferControls from "./PinTransferControls";
 
 export default function CompareView() {
-  const { items } = usePins();
+  const { items, update } = usePins();
   return (
     <div className="space-y-8">
       <p className="text-sm text-muted-foreground">
         pins keep the facts and source dates from when you selected them. Open a record to read its current data.
         Different collections keep their own fields.
       </p>
+      <PinTransferControls items={items} update={update} />
       {!items.length && (
         <p className="rounded-lg border border-border p-6 text-sm text-muted-foreground">
           no pinned records yet. Select rows in a collection or use “pin to compare” in a record’s details.

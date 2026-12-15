@@ -430,3 +430,5 @@ Set `includeProductHunt: true` on `search_techdata` without a collection filter 
 `export_product_hunt_research_trace` returns the browser workbench’s trace JSON for full-catalog requests in this MCP connection. It records stages, counts, and timestamps in memory. The trace excludes search text, record identities, and local file paths.
 
 `compare_techdata_records` compares two to eight exact public records from the existing Codex connection. Use each record’s workbench collection path and ID. Search first if you need an ID. Results retain each collection’s units, nutrition basis, and available source dates. The tool reports unavailable records individually and uses the pinned full snapshot for Product Hunt. It covers Nomad, Product Hunt, Food, Research Papers, and Podcasts.
+
+`edit_techdata_compare_tray` lists, pins, and unpins records in a copy of the browser's compare tray. On `/compare/`, use **export pins** and pass the file contents as `tray`. Save the returned `tray` text as JSON, then use **import pins** to review and apply the changes. The browser accepts an import only while its tray still matches the export baseline.

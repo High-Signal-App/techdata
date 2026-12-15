@@ -1,7 +1,9 @@
 import { type CallToolResult, CallToolResultSchema, type Tool } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { type PinnedItem, validatePin } from "../src/lib/compare.ts";
 import {
   compareResolvedRecords,
+  comparisonRecord,
   definitions,
   hasDistinctRecords,
   object,
@@ -60,6 +62,45 @@ async function resolve(
     date: sourceDate(response.generatedAt),
     freshness: sourceDate(response.freshness),
   };
+}
+
+export async function loadWorkbenchPin(
+  ref: Ref,
+  lookup: Lookup,
+  getLocalCatalog: () => Promise<LocalProductHunt>,
+  signal: AbortSignal,
+): Promise<PinnedItem> {
+  const record = comparisonRecord(ref, await resolve(ref, lookup, getLocalCatalog, signal));
+  const {
+    capture,
+    provenance: [source],
+  } = record;
+  const pin = validatePin({
+    group: ref.collection,
+    id: JSON.stringify([ref.id, capture?.revision ?? ""]),
+    recordId: ref.id,
+    title: record.title,
+    href: record.href,
+    fields: Object.entries({ ...record.fields, ...record.nutrition }).map(([field, value]) => ({
+      label: field
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replaceAll("_", " ")
+        .toLowerCase(),
+      value: Array.isArray(value) ? value.join(", ") : value,
+    })),
+    provenance: {
+      source: capture?.source ?? source.label,
+      sourceUrl: capture?.sourceUrl ?? source.url,
+      via: capture?.via ?? "TechData MCP",
+      viaUrl: capture?.viaUrl ?? source.url,
+      collectedAt: capture?.collectedAt ?? null,
+      fetchedAt: capture?.fetchedAt ?? record.responseGeneratedAt,
+      revision: capture?.revision,
+      note: capture?.note,
+    },
+  });
+  if (!pin) throw new UnavailableRecord("invalid_source_response");
+  return pin;
 }
 
 export async function compareWorkbenchRecords(
