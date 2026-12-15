@@ -21,6 +21,7 @@ for (const [id, slug, name, tagline, description, website, category] of [
   [2, "b-reviewer", "B Reviewer", 'Review code "live"', "A".repeat(600), null, "Review"],
   [3, "c-career", "C Career", "Résumé coach", "Improve your biography", " ", "Career"],
   [4, "d-decoy", "D Decoy", "Result volume", "Shared trigrams in different words", null, "Other"],
+  [64001, "late-product", "Z Last", "Window sample", "A longword result", null, "Other"],
   [4005, "δύο", "Δύο", "AI catalogue", "A late short-query match", null, "Automation"],
 ] as const) {
   product.run(
@@ -57,7 +58,7 @@ describe("indexed Product Hunt API", () => {
     expect(first.provenance.revision).toBe(manifest.revision);
     const query = new URLSearchParams({ q: "résumé", limit: "1", cursor: first.cursor });
     const next = await app.request(`/api/ph/search?${query}`);
-    expect(await next.json()).toMatchObject({ rows: [{ slug: "c-career" }], cursor: null });
+    expect(await next.json()).toMatchObject({ rows: [{ slug: "c-career" }], cursor: `${manifest.revision}.64001` });
   });
 
   it("applies category OR and website filters, quoting literal search terms", async () => {
@@ -77,6 +78,24 @@ describe("indexed Product Hunt API", () => {
     const response = await app.request("/api/ph/search?q=résumé");
     const result = await response.json<{ rows: { slug: string }[] }>();
     expect(result.rows.map((row) => row.slug)).toEqual(["aa-career", "c-career"]);
+  });
+
+  it("bounds residual long-term scans and continues to later exact matches", async () => {
+    const requests: unknown[][] = [];
+    const bounded = createIndexedPhReader(async ({ text, params }) => {
+      requests.push([...params]);
+      return database.prepare(text).all(...params);
+    });
+    const query = { terms: ["longword"], categories: [], website: null, after: 0, limit: 10 };
+    const first = await bounded.search(query);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].slice(0, 2)).toEqual([0, 64000]);
+    expect(first.rows).toEqual([]);
+    expect(first.cursor).toBe(`${manifest.revision}.64000`);
+    const second = await bounded.search({ ...query, after: 64000 }, "full");
+    expect(requests).toHaveLength(2);
+    expect(requests[1].slice(0, 2)).toEqual([64000, 128000]);
+    expect(second.rows).toMatchObject([{ slug: "late-product", description: "A longword result" }]);
   });
 
   it("exports unabridged records and keeps cursor semantics for empty or filtered pages", async () => {

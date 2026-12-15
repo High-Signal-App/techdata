@@ -58,8 +58,10 @@ function indexedSearchSql(search: IndexedSearch, projection: "summary" | "full")
   const useCategoryIndex = !useFts && search.categories.length > 0;
   const rowId = useFts ? "ph_fts.rowid" : "p.id";
   let table = useFts ? "ph_fts JOIN ph p ON p.id = ph_fts.rowid" : "ph p";
+  // Sampling trigrams can admit unrelated words. Even when there are no
+  // other filters, cap the rowid span checked by the exact literal predicate.
   const hasResidualFilter =
-    longTerms.length < search.terms.length || search.categories.length > 0 || search.website !== null;
+    search.terms.some((term) => [...term].length !== 3) || search.categories.length > 0 || search.website !== null;
   // Indexed lookup can skip nonmatching rowids, so it can use a wider key range.
   const scanSize = useFts || useCategoryIndex ? FTS_FILTER_SCAN_SIZE : FILTER_SCAN_SIZE;
   const lastScannedId = hasResidualFilter
