@@ -330,6 +330,16 @@ export function createApp(deps: AppDeps) {
     return c.json(await index.search(query));
   });
 
+  app.get("/ph/export-page", async (c) => {
+    const params = new URL(c.req.url).searchParams;
+    if (!params.has("limit")) params.set("limit", "10");
+    const query = readIndexedPhSearch(params);
+    if (!query || query.limit > 20) return c.json({ error: "invalid_query" }, 400);
+    const index = phIndexFor(c.env);
+    if (!index || !(await index.ready())) return c.json({ error: "ph_index_unavailable" }, 503);
+    return c.json(await index.search(query, "full"));
+  });
+
   app.get("/ph/product", async (c) => {
     const slug = c.req.query("slug");
     if (!slug?.trim() || slug.length > 200 || slug.includes("\u0000")) {

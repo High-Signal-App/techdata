@@ -52,10 +52,12 @@ class ProductHuntSearchIndexTests(unittest.TestCase):
                         [term],
                     ).fetchall()
                     normalized = browser.execute("SELECT lower(strip_accents(?))", [term]).fetchone()[0]
+                    last = len(normalized) - 3
+                    trigrams = (normalized[offset:offset + 3] for offset in (0, last // 2, last))
                     actual = index.execute(
                         """SELECT p.slug FROM ph_fts JOIN ph p ON ph_fts.rowid = p.id
                         WHERE ph_fts MATCH ? AND instr(p.searchable, ?) > 0 ORDER BY ph_fts.rowid LIMIT 5""",
-                        (f'"{normalized}"', normalized),
+                        (" AND ".join(f'"{trigram}"' for trigram in dict.fromkeys(trigrams)), normalized),
                     ).fetchall()
                     self.assertEqual(actual, expected, term)
                     self.assertEqual(bool(actual), term != "nonexistentterm")
@@ -95,7 +97,7 @@ class ProductHuntSearchIndexTests(unittest.TestCase):
                     "SELECT * FROM ph_export",
                     "SELECT * FROM ph ORDER BY id",
                     "SELECT * FROM ph_category ORDER BY category, product_id",
-                    "SELECT rowid FROM ph_fts WHERE ph_fts MATCH 'automation' ORDER BY rowid",
+                    "SELECT rowid FROM ph_fts WHERE ph_fts MATCH 'aut' ORDER BY rowid",
                 ]:
                     self.assertEqual(restored.execute(statement).fetchall(), source.execute(statement).fetchall())
 

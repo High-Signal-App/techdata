@@ -37,7 +37,15 @@ CREATE TABLE ph (
     website_url TEXT,
     categories TEXT NOT NULL,
     producthunt_url TEXT,
-    searchable TEXT NOT NULL
+    searchable_override TEXT,
+    searchable TEXT GENERATED ALWAYS AS (
+        coalesce(searchable_override, lower(coalesce(name, '') ||
+            CASE WHEN name IS NOT NULL AND tagline IS NOT NULL THEN ' ' ELSE '' END ||
+            coalesce(tagline, '') ||
+            CASE WHEN (name IS NOT NULL OR tagline IS NOT NULL) AND description IS NOT NULL
+                THEN ' ' ELSE '' END ||
+            coalesce(description, '')))
+    ) VIRTUAL
 );
 CREATE TABLE ph_category (
     category TEXT NOT NULL,
@@ -47,13 +55,24 @@ CREATE TABLE ph_category (
 ) WITHOUT ROWID;
 """
 CATEGORY_INDEX = "CREATE INDEX ph_category_website ON ph_category (category, has_website, product_id)"
-FTS_SCHEMA = "CREATE VIRTUAL TABLE ph_fts USING fts5(searchable, content='ph', content_rowid='rowid', tokenize='trigram')"
+FTS_SCHEMA = (
+    "CREATE VIRTUAL TABLE ph_fts USING fts5("
+    "searchable, content='ph', content_rowid='rowid', tokenize='trigram', detail=none, columnsize=0)"
+)
+PRODUCT_INSERT_COLUMNS = "id, slug, name, tagline, description, website_url, categories, producthunt_url, searchable_override"
 
 ORDERED_SOURCE_QUERY = """
+WITH products AS (
+    SELECT slug, name, tagline, description, website_url, categories, producthunt_url,
+        concat_ws(' ', name, tagline, description) AS search_text
+    FROM read_parquet(?)
+)
 SELECT slug, name, tagline, description, website_url,
     CAST(to_json(coalesce(categories, [])) AS VARCHAR), producthunt_url,
-    lower(strip_accents(concat_ws(' ', name, tagline, description)))
-FROM read_parquet(?)
+    CASE WHEN lower(strip_accents(search_text)) <>
+        translate(search_text, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')
+        THEN lower(strip_accents(search_text)) END
+FROM products
 ORDER BY lower(strip_accents(name)) ASC NULLS LAST, slug ASC
 """
 
@@ -75,7 +94,7 @@ def prepare_index(source: Path, output: Path, manifest: dict) -> dict:
             # Assign explicit rowids to keep that order stable across copies and imports.
             while batch := rows.fetchmany(5000):
                 index.executemany(
-                    "INSERT INTO ph (id, slug, name, tagline, description, website_url, categories, producthunt_url, searchable)"
+                    f"INSERT INTO ph ({PRODUCT_INSERT_COLUMNS})"
                     " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     ((row_id, *row) for row_id, row in enumerate(batch, found + 1)),
                 )
@@ -142,7 +161,7 @@ def export_d1_seed(index_path: Path, output: Path, manifest: dict):
         with staged.open("wb") as sql:
             for definition in SCHEMA.strip().rstrip(";").split(";"):
                 sql.write((" ".join(definition.split()) + ";\n").encode("utf-8"))
-            write_inserts(sql, "ph", index.execute("SELECT * FROM ph ORDER BY id"))
+            write_inserts(sql, "ph", index.execute(f"SELECT {PRODUCT_INSERT_COLUMNS} FROM ph ORDER BY id"))
             write_inserts(sql, "ph_category", index.execute("SELECT * FROM ph_category"))
             sql.write(f"{CATEGORY_INDEX};\n{FTS_SCHEMA};\n".encode("utf-8"))
             for lower in range(0, manifest["sourceRecords"], FTS_ROWS_PER_STATEMENT):

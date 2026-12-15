@@ -52,14 +52,16 @@ export function readIndexedPhSearch(params: URLSearchParams): IndexedSearch | nu
   return { terms, categories, website, after: Number(after), limit: Number(limit) };
 }
 
-function indexedSearchSql(search: IndexedSearch): { sql: Sql; lastScannedId: number } {
+function indexedSearchSql(search: IndexedSearch, projection: "summary" | "full"): { sql: Sql; lastScannedId: number } {
   const longTerms = search.terms.filter((term) => [...term].length >= 3);
   const useFts = longTerms.length > 0;
   const useCategoryIndex = !useFts && search.categories.length > 0;
   const rowId = useFts ? "ph_fts.rowid" : "p.id";
   let table = useFts ? "ph_fts JOIN ph p ON p.id = ph_fts.rowid" : "ph p";
+  // Sampling trigrams can admit unrelated words. Even when there are no
+  // other filters, cap the rowid span checked by the exact literal predicate.
   const hasResidualFilter =
-    longTerms.length < search.terms.length || search.categories.length > 0 || search.website !== null;
+    search.terms.some((term) => [...term].length !== 3) || search.categories.length > 0 || search.website !== null;
   // Indexed lookup can skip nonmatching rowids, so it can use a wider key range.
   const scanSize = useFts || useCategoryIndex ? FTS_FILTER_SCAN_SIZE : FILTER_SCAN_SIZE;
   const lastScannedId = hasResidualFilter
@@ -76,8 +78,16 @@ function indexedSearchSql(search: IndexedSearch): { sql: Sql; lastScannedId: num
     if (search.website !== null) params.push(search.website === "yes" ? 1 : 0);
   }
   if (useFts) {
+    // The compact index omits positions. Trigrams select candidates and instr checks the full term.
+    const trigrams = new Set(
+      longTerms.flatMap((term) => {
+        const characters = [...term];
+        const last = characters.length - 3;
+        return [0, Math.floor(last / 2), last].map((start) => characters.slice(start, start + 3).join(""));
+      }),
+    );
     where.push("ph_fts MATCH ?");
-    params.push(longTerms.map((term) => `"${term.replaceAll('"', '""')}"`).join(" AND "));
+    params.push([...trigrams].map((trigram) => `"${trigram.replaceAll('"', '""')}"`).join(" AND "));
   }
   for (const term of search.terms) {
     where.push("instr(p.searchable, ?) > 0");
@@ -92,10 +102,11 @@ function indexedSearchSql(search: IndexedSearch): { sql: Sql; lastScannedId: num
     where.push(search.website === "yes" ? hasSite : `NOT (${hasSite})`);
   }
   params.push(search.limit + 1);
+  const description = projection === "full" ? "p.description" : "substr(p.description, 1, 320) AS description_excerpt";
   return {
     lastScannedId,
     sql: {
-      text: `SELECT p.id, ${productFields}, substr(p.description, 1, 320) AS description_excerpt FROM ${table}
+      text: `SELECT p.id, ${productFields}, ${description} FROM ${table}
         ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY ${rowId} LIMIT ?`,
       params,
     },
@@ -116,8 +127,8 @@ export function createIndexedPhReader(execute: Execute) {
       });
       return rows.length === 1;
     },
-    async search(query: IndexedSearch) {
-      const { sql, lastScannedId } = indexedSearchSql(query);
+    async search(query: IndexedSearch, projection: "summary" | "full" = "summary") {
+      const { sql, lastScannedId } = indexedSearchSql(query, projection);
       const rows = await execute(sql);
       const page = rows.slice(0, query.limit);
       const nextId = rows.length > query.limit ? Number(page[page.length - 1].id) : lastScannedId;
