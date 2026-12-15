@@ -60,3 +60,38 @@ describe("Food release source", () => {
     expect(() => validatePublication({ products: 2, complete: 0, published: "2026-12-04T12:00:00Z" })).toThrow();
   });
 });
+
+describe("Food continuity", () => {
+  it("skips disabled schedules but fails closed on missing producer evidence", async () => {
+    const restore = require("../scripts/food-publication/restore-continuity.cjs");
+    const context = { repo: { owner: "sample", repo: "food" }, payload: { repository: { default_branch: "main" } } };
+    const workflow_runs = [4, 3].map((id) => ({
+      id,
+      head_branch: "main",
+      path: ".github/workflows/food-source-sync.yml",
+      head_repository: { full_name: "sample/food" },
+      event: id === 4 ? "schedule" : "workflow_dispatch",
+    }));
+    let conclusion = "skipped";
+    const scanned: number[] = [];
+    const actions = {
+      listWorkflowRuns: async () => ({ data: { workflow_runs, total_count: 2 } }),
+      listJobsForWorkflowRun: async () => ({ data: { jobs: [{ conclusion }] } }),
+      listWorkflowRunArtifacts: async ({ run_id }: { run_id: number }) => {
+        scanned.push(run_id);
+        const artifact = { id: 77, name: "open-food-facts-continuity", digest: "sha256:" + "a".repeat(64) };
+        return { data: { artifacts: run_id === 3 ? [artifact] : [] } };
+      },
+      downloadArtifact: async () => {
+        throw Error("reached previous retained artifact");
+      },
+    };
+    const input = { context, github: { rest: { actions } } };
+    await expect(restore(input)).rejects.toThrow("reached previous retained artifact");
+    expect(scanned).toEqual([4, 3]);
+    conclusion = "success";
+    scanned.length = 0;
+    await expect(restore(input)).rejects.toThrow("no unique retained continuity ledger");
+    expect(scanned).toEqual([4]);
+  });
+});

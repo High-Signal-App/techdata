@@ -17,9 +17,9 @@ module.exports = async function restoreContinuity({ github, context }) {
     workflow_id: workflow,
     branch,
     status: "success",
-    per_page: 5,
+    per_page: 100,
   });
-  const run = response.data.workflow_runs.find(
+  const runs = response.data.workflow_runs.filter(
     (candidate) =>
       candidate.id !== context.runId &&
       candidate.head_branch === branch &&
@@ -30,9 +30,15 @@ module.exports = async function restoreContinuity({ github, context }) {
   let bytes;
   let expected;
   let source;
-  if (run) {
+  for (const run of runs) {
     const response = await github.rest.actions.listWorkflowRunArtifacts({ owner, repo, run_id: run.id, per_page: 100 });
     const matches = response.data.artifacts.filter((a) => a.name === "open-food-facts-continuity" && !a.expired);
+    // A disabled schedule can finish successfully without running the producer.
+    // Never silently replace an expired or missing real publication with an older ledger.
+    if (!matches.length && run.event === "schedule") {
+      const { data } = await github.rest.actions.listJobsForWorkflowRun({ owner, repo, run_id: run.id });
+      if (data.jobs.length === 1 && data.jobs[0].conclusion === "skipped") continue;
+    }
     if (matches.length !== 1) throw Error("The previous successful Food run has no unique retained continuity ledger.");
     const artifact = matches[0];
     if (!/^sha256:[0-9a-f]{64}$/.test(artifact.digest)) throw Error("Missing continuity digest.");
@@ -46,7 +52,10 @@ module.exports = async function restoreContinuity({ github, context }) {
     if (bytes.length !== artifact.size_in_bytes) throw Error("Continuity archive size differs.");
     expected = artifact.digest.slice(7);
     source = "TechData run " + run.id;
-  } else {
+    break;
+  }
+  if (!bytes) {
+    if (response.data.total_count > response.data.workflow_runs.length) throw Error("Incomplete Food run history.");
     // Immutable original Nov 30 Food run 46413427863, Actions artifact 15374499741.
     bytes = await readFile(join(__dirname, "continuity-46413427863.zip"));
     expected = seedDigest;

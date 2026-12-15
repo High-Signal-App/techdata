@@ -167,6 +167,7 @@ describe("direct Food source", () => {
     } as unknown as D1Database;
     await expect(createD1FoodAdapter(database).product("missing")).rejects.toMatchObject({ status: 404 });
     expect(queries).toHaveLength(9);
+    expect(queries[0]).toMatch(/WHERE p\.id = \? AND p\.is_active = 1/);
     expect(queries.some((sql) => /count\s*\(\*\)\s+as count from review_items/i.test(sql))).toBe(false);
   });
   it("requires explicit source selection and the publication binding", async () => {
