@@ -75,7 +75,9 @@ describe("Food continuity", () => {
     let conclusion = "skipped";
     const scanned: number[] = [];
     const actions = {
-      listWorkflowRuns: async () => ({ data: { workflow_runs, total_count: 2 } }),
+      listWorkflowRuns: async ({ page }: { page: number }) => ({
+        data: { workflow_runs: workflow_runs.slice(page - 1, page), total_count: 2 },
+      }),
       listJobsForWorkflowRun: async () => ({ data: { jobs: [{ conclusion }] } }),
       listWorkflowRunArtifacts: async ({ run_id }: { run_id: number }) => {
         scanned.push(run_id);

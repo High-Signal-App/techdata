@@ -11,26 +11,37 @@ module.exports = async function restoreContinuity({ github, context }) {
   const branch =
     context.payload?.repository?.default_branch ?? (await github.rest.repos.get({ owner, repo })).data.default_branch;
   if (!branch) throw Error("Cannot verify the default branch for Food continuity.");
-  const response = await github.rest.actions.listWorkflowRuns({
-    owner,
-    repo,
-    workflow_id: workflow,
-    branch,
-    status: "success",
-    per_page: 100,
-  });
-  const runs = response.data.workflow_runs.filter(
-    (candidate) =>
-      candidate.id !== context.runId &&
-      candidate.head_branch === branch &&
-      candidate.path === path &&
-      candidate.head_repository?.full_name === owner + "/" + repo &&
-      ["schedule", "workflow_dispatch"].includes(candidate.event),
-  );
+  async function* successfulRuns() {
+    let seen = 0;
+    for (let page = 1; ; page++) {
+      const { data } = await github.rest.actions.listWorkflowRuns({
+        owner,
+        repo,
+        workflow_id: workflow,
+        branch,
+        status: "success",
+        per_page: 100,
+        page,
+      });
+      for (const run of data.workflow_runs) {
+        if (
+          run.id !== context.runId &&
+          run.head_branch === branch &&
+          run.path === path &&
+          run.head_repository?.full_name === owner + "/" + repo &&
+          ["schedule", "workflow_dispatch"].includes(run.event)
+        )
+          yield run;
+      }
+      seen += data.workflow_runs.length;
+      if (seen >= data.total_count) return;
+      if (!data.workflow_runs.length) throw Error("Incomplete Food run history.");
+    }
+  }
   let bytes;
   let expected;
   let source;
-  for (const run of runs) {
+  for await (const run of successfulRuns()) {
     const response = await github.rest.actions.listWorkflowRunArtifacts({ owner, repo, run_id: run.id, per_page: 100 });
     const matches = response.data.artifacts.filter((a) => a.name === "open-food-facts-continuity" && !a.expired);
     // A disabled schedule can finish successfully without running the producer.
@@ -55,7 +66,6 @@ module.exports = async function restoreContinuity({ github, context }) {
     break;
   }
   if (!bytes) {
-    if (response.data.total_count > response.data.workflow_runs.length) throw Error("Incomplete Food run history.");
     // Immutable original Nov 30 Food run 46413427863, Actions artifact 15374499741.
     bytes = await readFile(join(__dirname, "continuity-46413427863.zip"));
     expected = seedDigest;
