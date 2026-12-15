@@ -1,5 +1,6 @@
 ---
 import { PH_META } from "../../../adapters/ph/meta";
+import ProductComparison from "../../../components/ph/ProductComparison";
 import Console from "../../../layouts/Console.astro";
 import { safeWebUrl } from "../../../lib/ph-publication";
 import { publication } from "../../../server/publication";
@@ -21,6 +22,24 @@ const description = product
 <Console title={product?.name ?? "Product unavailable"} heading={product?.name ?? "Product unavailable"} description={description} nav="ph-products" breadcrumbs={[{ label: "PH Catalog", href: "/ph/" }, { label: "catalog", href: "/ph/catalog/" }, { label: product?.name ?? "unavailable" }]} noindex={!product}>
   {product ? <article class="max-w-3xl space-y-6">
     <p class="text-lg text-muted-foreground">{product.tagline}</p>
+    <div class="min-h-16">
+      <ProductComparison
+        client:only="react"
+        product={{
+          slug: product.slug,
+          name: product.name,
+          tagline: product.tagline,
+          categories: product.categories,
+          producthunt_url: product.producthunt_url,
+          website_url: website ?? null,
+        }}
+        hasRelated={product.related.length > 0}
+      >
+        <a slot="fallback" class="underline underline-offset-4" href={product.related.length ? "#related-heading" : "/ph/catalog/"}>
+          {product.related.length ? "Related products" : "Browse the product catalog"}
+        </a>
+      </ProductComparison>
+    </div>
     <section class="rounded-lg border border-border p-5 space-y-3" aria-labelledby="description-heading">
       <h2 id="description-heading" class="text-base font-medium">What the product does</h2>
       <p class="whitespace-pre-line break-words leading-7">{product.description}</p>
@@ -37,7 +56,7 @@ const description = product
       <div class="flex flex-wrap gap-4"><a class="underline" href={product.producthunt_url ?? "https://www.producthunt.com/"} rel="noreferrer">Original Product Hunt listing</a>{website && <a class="underline break-all" href={website} rel="noreferrer">Product website</a>}<a class="underline" href={`/ph/?product=${encodeURIComponent(product.slug)}`}>Open in the data workbench</a></div>
     </section>
     {product.related.length > 0 && <section class="space-y-3" aria-labelledby="related-heading">
-      <h2 id="related-heading" class="text-base font-medium">Explore the same source categories</h2>
+      <h2 id="related-heading" tabindex="-1" class="scroll-mt-24 text-base font-medium">Explore the same source categories</h2>
       <p class="text-xs text-muted-foreground">Other described products in this saved catalog. Shared categories do not imply the same features or quality.</p>
       <ul class="grid gap-3 sm:grid-cols-2">{product.related.map((other) => <li class="rounded-lg border border-border p-4 space-y-1"><a class="underline underline-offset-4 break-words" href={`/ph/products/${other.slug}/`}>{other.name}</a><p class="text-xs text-muted-foreground">{other.category}</p></li>)}</ul>
     </section>}

@@ -2,8 +2,10 @@ import { useEffect, useMemo } from "react";
 import { shouldCollectBrowserAnalytics } from "./app-health-config";
 
 type FoodUsageEvent =
+  | "food.products_search_empty"
   | "food.products_search_succeeded"
   | "food.product_lookup_succeeded"
+  | "food.recipes_search_empty"
   | "food.recipes_search_succeeded"
   | "food.recipe_lookup_succeeded";
 
@@ -39,9 +41,13 @@ export function createFoodUsageRequest(event: FoodUsageEvent) {
       latestInput = undefined;
       pending = null;
     },
-    complete(request: string) {
+    complete(request: string, resultCount?: number) {
       if (request !== pending) return;
       pending = null;
+      if (resultCount === 0) {
+        if (event === "food.recipes_search_succeeded") return trackFoodUsage("food.recipes_search_empty");
+        if (event === "food.products_search_succeeded") return trackFoodUsage("food.products_search_empty");
+      }
       trackFoodUsage(event);
     },
   };
