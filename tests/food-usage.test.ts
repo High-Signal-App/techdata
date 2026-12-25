@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { watchFoodTracker } from "../src/lib/food-tracker";
 import { createFoodUsageRequest, trackFoodUsage } from "../src/lib/food-usage";
 
 function browser(href = "https://data.highsignal.app/food/products/") {
@@ -10,6 +11,52 @@ function browser(href = "https://data.highsignal.app/food/products/") {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Food usage", () => {
+  it("delivers early actions once, in order, without forwarding query or recipe data", () => {
+    const script = new EventTarget();
+    const page = { location: { href: "https://data.highsignal.app/food/recipes/?q=private" } };
+    vi.stubGlobal("window", page);
+    watchFoodTracker(script);
+    trackFoodUsage("food.recipes_search_succeeded");
+    trackFoodUsage("food.recipe_lookup_succeeded");
+    const track = vi.fn();
+    Object.assign(page, { appHealth: { track } });
+    script.dispatchEvent(new Event("load"));
+    script.dispatchEvent(new Event("load"));
+    expect(track.mock.calls).toEqual([["food.recipes_search_succeeded"], ["food.recipe_lookup_succeeded"]]);
+  });
+
+  it.each(["error", "qa"])("drops pending events on %s and never replays them", (reason) => {
+    const script = new EventTarget();
+    const page = { location: { href: "https://data.highsignal.app/food/recipes/" } };
+    vi.stubGlobal("window", page);
+    watchFoodTracker(script);
+    trackFoodUsage("food.recipe_lookup_succeeded");
+    if (reason === "error") script.dispatchEvent(new Event("error"));
+    else page.location.href += "?fleet_qa=1";
+    const track = vi.fn();
+    Object.assign(page, { appHealth: { track } });
+    script.dispatchEvent(new Event("load"));
+    page.location.href = "https://data.highsignal.app/food/recipes/";
+    script.dispatchEvent(new Event("load"));
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("bounds the backlog and does not retry a failed delivery", () => {
+    const track = browser();
+    const script = new EventTarget();
+    watchFoodTracker(script);
+    for (let i = 0; i < 12; i++) trackFoodUsage("food.product_lookup_succeeded");
+    expect(track).not.toHaveBeenCalled();
+    track.mockImplementationOnce(() => {
+      throw new Error("tracker unavailable");
+    });
+    script.dispatchEvent(new Event("load"));
+    expect(track).toHaveBeenCalledTimes(8);
+    trackFoodUsage("food.products_search_empty");
+    expect(track).toHaveBeenCalledTimes(9);
+    expect(track).toHaveBeenLastCalledWith("food.products_search_empty");
+  });
+
   it("records only matching deliberate successes once and sends the fixed name alone", () => {
     const track = browser();
     const usage = createFoodUsageRequest("food.products_search_succeeded");

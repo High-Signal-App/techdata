@@ -52,6 +52,7 @@ const canonical = pageCanonical(Astro.url.pathname, noindex);
     {Astro.url.pathname === "/" && <script type="application/ld+json" set:html={serializeJsonLd({"@context":"https://schema.org","@type":"WebSite",name:"techdata",url:PUBLIC_ORIGIN})} />}
     <script>
       import { APP_HEALTH_PUBLIC_KEY, shouldCollectBrowserAnalytics } from "../lib/app-health-config";
+      import { watchFoodTracker } from "../lib/food-tracker";
 
       if (shouldCollectBrowserAnalytics(new URL(window.location.href))) {
         const tracker = document.createElement("script");
@@ -60,6 +61,7 @@ const canonical = pageCanonical(Astro.url.pathname, noindex);
         tracker.dataset.project = "app-6e8591c2-a780-4de5-8360-4461ad3d1f33";
         tracker.dataset.identity = "persistent";
         tracker.dataset.endpoint = "https://ingest.sassmaker.com/v1/browser";
+        if (window.location.pathname.startsWith("/food/")) watchFoodTracker(tracker);
         document.head.appendChild(tracker);
       }
     </script>
