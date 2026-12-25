@@ -1,23 +1,7 @@
 import { useEffect, useMemo } from "react";
-import { shouldCollectBrowserAnalytics } from "./app-health-config";
+import { type FoodUsageEvent, trackFoodUsage } from "./food-tracker";
 
-type FoodUsageEvent =
-  | "food.products_search_empty"
-  | "food.products_search_succeeded"
-  | "food.product_lookup_succeeded"
-  | "food.recipes_search_empty"
-  | "food.recipes_search_succeeded"
-  | "food.recipe_lookup_succeeded";
-
-export function trackFoodUsage(event: FoodUsageEvent) {
-  if (typeof window === "undefined" || !shouldCollectBrowserAnalytics(new URL(window.location.href))) return;
-  const { appHealth } = window as Window & { appHealth?: { track(name: FoodUsageEvent): void } };
-  try {
-    appHealth?.track(event);
-  } catch {
-    // Optional analytics must never interfere with the user's action.
-  }
-}
+export { trackFoodUsage };
 
 export function createFoodUsageRequest(event: FoodUsageEvent) {
   let pending: string | null = null;
