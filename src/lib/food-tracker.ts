@@ -11,7 +11,30 @@ export type FoodUsageEvent =
 // Hold only fixed action names while the asynchronous browser script is loading.
 const pending = new WeakMap<Window, FoodUsageEvent[]>();
 
+// A visit stays excluded if the URL is cleaned before the tracker loads.
+const excluded = new WeakSet<Window>();
+function eligible() {
+  if (typeof window === "undefined" || excluded.has(window)) return false;
+  try {
+    const url = new URL(window.location.href);
+    if (
+      !shouldCollectBrowserAnalytics(url) ||
+      url.searchParams.has("fleet_internal") ||
+      url.searchParams.has("fleet_qa") ||
+      window.navigator?.webdriver ||
+      /headless|lighthouse|webpagetest|phantomjs/i.test(window.navigator?.userAgent ?? "")
+    ) {
+      excluded.add(window);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function watchFoodTracker(script: EventTarget) {
+  if (!eligible()) return;
   const queue: FoodUsageEvent[] = [];
   pending.set(window, queue);
   const finish = (event: Event) => {
@@ -28,7 +51,7 @@ export function watchFoodTracker(script: EventTarget) {
 }
 
 export function trackFoodUsage(event: FoodUsageEvent) {
-  if (typeof window === "undefined" || !shouldCollectBrowserAnalytics(new URL(window.location.href))) return;
+  if (!eligible()) return;
   const queue = pending.get(window);
   if (queue) {
     if (queue.length < 8) queue.push(event);

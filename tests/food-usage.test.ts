@@ -11,6 +11,31 @@ function browser(href = "https://data.highsignal.app/food/products/") {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Food usage", () => {
+  it.each([
+    ["", false, "Mozilla/5.0", 1],
+    ["?fleet_qa=0&fleet_qa=1", false, "", 0],
+    ["?fleet_internal=1", false, "", 0],
+    ["", true, "Mozilla/5.0", 0],
+    ["", false, "HeadlessChrome/138", 0],
+    ["", false, "Chrome-Lighthouse", 0],
+  ] as const)("separates marked and automated recipe visits %s %s %s", (marker, webdriver, userAgent, expected) => {
+    const url = "https://data.highsignal.app/food/recipes/";
+    const track = browser(url + marker);
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    Object.assign(window, { navigator: { webdriver, userAgent } });
+    const script = new EventTarget();
+    watchFoodTracker(script);
+    window.location.href = url;
+    const usage = createFoodUsageRequest("food.recipe_lookup_succeeded");
+    usage.expect("selected");
+    usage.complete("selected");
+    usage.complete("selected");
+    script.dispatchEvent(new Event("load"));
+    expect(track).toHaveBeenCalledTimes(expected);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("delivers early actions once, in order, without forwarding query or recipe data", () => {
     const script = new EventTarget();
     const page = { location: { href: "https://data.highsignal.app/food/recipes/?q=private" } };
