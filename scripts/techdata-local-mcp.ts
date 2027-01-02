@@ -5,6 +5,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
+  type CallToolRequest,
   CallToolRequestSchema,
   type CallToolResult,
   CallToolResultSchema,
@@ -49,8 +50,7 @@ const search = filters.extend({ page: z.number().int().min(1).max(12_000).defaul
 const record = z.strictObject({ slug: z.string().trim().min(1).max(256) });
 const annotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: false };
 
-const localTools: Tool[] = [
-  savedViewsTool,
+const snapshotReads: Tool[] = [
   {
     name: searchTool,
     description:
@@ -61,16 +61,9 @@ const localTools: Tool[] = [
   {
     name: recordTool,
     description:
-      "Look up one exact Product Hunt slug in the complete published TechData snapshot. Use a slug returned by search_full_product_hunt_catalog.",
+      "Look up one exact Product Hunt slug in the complete published TechData snapshot. Use a slug returned by the search option.",
     inputSchema: z.toJSONSchema(record, { io: "input" }) as Tool["inputSchema"],
     annotations,
-  },
-  {
-    name: exportTool,
-    description:
-      "Write every matching public Product Hunt row with source attribution to a new local JSON file. Returns its local path, record count and size. The export uses the same filters and ordering as the TechData workbench.",
-    inputSchema: z.toJSONSchema(filters, { io: "input" }) as Tool["inputSchema"],
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
     name: traceTool,
@@ -79,10 +72,104 @@ const localTools: Tool[] = [
     inputSchema: z.toJSONSchema(traceInput, { io: "input" }) as Tool["inputSchema"],
     annotations,
   },
-  workbenchCompareTool,
+];
+
+const snapshotName = "local_product_hunt";
+const workbenchName = "explore_data";
+const collectionTool = "list_techdata_collections";
+const groups = new Map([
+  [
+    snapshotName,
+    new Map([
+      ["search", searchTool],
+      ["product", recordTool],
+      ["trace", traceTool],
+    ]),
+  ],
+  [
+    workbenchName,
+    new Map([
+      ["search", workbenchSearchTool],
+      ["compare", workbenchCompareTool.name],
+      ["collections", collectionTool],
+    ]),
+  ],
+]);
+
+function grouped(name: string, description: string, tools: Tool[], openWorldHint: boolean): Tool {
+  const properties: Record<string, object> = {};
+  for (const [key, target] of groups.get(name) ?? []) {
+    const tool = tools.find((tool) => tool.name === target);
+    if (tool) properties[key] = { ...tool.inputSchema, description: tool.description };
+  }
+  return {
+    name,
+    description: `${description} Supply exactly one named option with its arguments.`,
+    inputSchema: { type: "object", properties, additionalProperties: false, minProperties: 1, maxProperties: 1 },
+    annotations: { ...annotations, openWorldHint },
+  };
+}
+
+const localTools: Tool[] = [
+  savedViewsTool,
+  grouped(
+    snapshotName,
+    "Search the pinned Product Hunt catalog, inspect a product or read the session trace.",
+    snapshotReads,
+    false,
+  ),
+  {
+    name: exportTool,
+    description:
+      "Write every matching public Product Hunt row with source attribution to a new local JSON file. Returns its local path, record count and size. The export uses the same filters and ordering as the TechData workbench.",
+    inputSchema: z.toJSONSchema(filters, { io: "input" }) as Tool["inputSchema"],
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
   workbenchViewLayoutTool,
   workbenchTrayTool,
 ];
+
+// Older gateways expose search and collections separately. New ones nest
+// them in explore_data. Always replace compare with the local workbench
+// implementation, whose per-record provenance and output differ from hosted.
+function discover(hosted: Tool[]) {
+  const reserved = new Set([...localTools, ...snapshotReads, workbenchCompareTool].map((tool) => tool.name));
+  const forwarded = hosted.filter(
+    (tool) =>
+      !reserved.has(tool.name) &&
+      tool.name !== workbenchName &&
+      tool.name !== workbenchSearchTool &&
+      tool.name !== collectionTool,
+  );
+  const members = [workbenchCompareTool];
+  const nested = hosted.find((tool) => tool.name === workbenchName)?.inputSchema.properties;
+  for (const [key, name] of [
+    ["search", workbenchSearchTool],
+    ["collections", collectionTool],
+  ] as const) {
+    const branch = nested?.[key];
+    const tool: Tool | undefined =
+      branch && typeof branch === "object" && "type" in branch && branch.type === "object"
+        ? {
+            name,
+            inputSchema: branch as Tool["inputSchema"],
+            description:
+              "description" in branch && typeof branch.description === "string" ? branch.description : undefined,
+          }
+        : hosted.find((tool) => tool.name === name);
+    if (tool) members.push(name === workbenchSearchTool ? withLocalProductHuntSearch(tool) : tool);
+  }
+  return [
+    ...forwarded,
+    grouped(
+      workbenchName,
+      "Find or compare TechData records. Product Hunt comparisons use the pinned snapshot.",
+      members,
+      true,
+    ),
+    ...localTools,
+  ];
+}
 
 function productHuntQuery({ q, categories, hasWebsite, sort, descending }: z.output<typeof filters>) {
   return {
@@ -125,13 +212,27 @@ export function buildTechDataLocalMcp(
   const app = new McpServer(identity, {
     capabilities: { tools: { listChanged: true } },
     instructions:
-      "Read TechData's public collections, using source provenance and recorded dates to describe findings. Preserve the reported nutrition basis and verification status, and treat recipe nutrition as the publisher's estimate for the specified serving. Use the local Product Hunt tools to search the pinned public snapshot.",
+      "Read TechData's public collections, using source provenance and recorded dates to describe findings. Preserve the reported nutrition basis and verification status, and treat recipe nutrition as the publisher's estimate for the specified serving. Use local_product_hunt to search the pinned public snapshot.",
   });
   // Forward the hosted tool schemas without re-declaring their inputs.
   const { server } = app;
   const trace = createResearchTrace(() => "");
   let catalog: Promise<LocalProductHunt> | undefined;
   let hosted: Promise<HostedTools> | undefined;
+  // A reconnected client can be on a different gateway generation. Remember
+  // the catalog per connection and retain the original calls before discovery.
+  const groupedClients = new WeakSet<HostedTools>();
+  function forward(params: CallToolRequest["params"]) {
+    return withHosted((client) => {
+      const key =
+        params.name === workbenchSearchTool ? "search" : params.name === collectionTool ? "collections" : undefined;
+      const request =
+        key && groupedClients.has(client)
+          ? { ...params, name: workbenchName, arguments: { [key]: params.arguments ?? {} } }
+          : params;
+      return client.callTool(request, CallToolResultSchema, requestOptions);
+    });
+  }
   const getCatalog = () => {
     catalog ??= openCatalog()
       .then((value) => {
@@ -202,16 +303,14 @@ export function buildTechDataLocalMcp(
             cursors.add(cursor);
           }
         } while (cursor);
-        const reservedNames = new Set(localTools.map((tool) => tool.name));
-        const forwarded = tools
-          .filter((tool) => !reservedNames.has(tool.name))
-          .map((tool) => (tool.name === workbenchSearchTool ? withLocalProductHuntSearch(tool) : tool));
-        return { tools: [...forwarded, ...localTools] };
+        if (tools.some((tool) => tool.name === workbenchName)) groupedClients.add(client);
+        else groupedClients.delete(client);
+        return { tools: discover(tools) };
       });
     } catch (error) {
       if (!isHostedInterruption(error)) throw error;
       console.error("TechData's hosted tool list could not be loaded.");
-      return { tools: localTools };
+      return { tools: discover([]) };
     }
   });
 
@@ -221,6 +320,16 @@ export function buildTechDataLocalMcp(
     );
 
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
+    // Normalize cached and grouped requests before any local dispatch.
+    const group = groups.get(params.name);
+    if (group) {
+      const entries = Object.entries(params.arguments ?? {});
+      const [choice, input] = entries[0] ?? [];
+      const name = group.get(choice);
+      if (entries.length !== 1 || !name || !input || typeof input !== "object" || Array.isArray(input))
+        return failure("Supply one supported option with its arguments.");
+      params = { ...params, name, arguments: input as Record<string, unknown> };
+    }
     if (params.name === savedViewsTool.name) {
       const response = editTechDataSavedViews(params.arguments);
       return typeof response === "string" ? failure(response) : result(response);
@@ -296,9 +405,7 @@ export function buildTechDataLocalMcp(
       if (params.name === workbenchSearchTool && params.arguments?.includeProductHunt !== undefined) {
         const { includeProductHunt, ...input } = params.arguments;
         if (includeProductHunt === false) {
-          return await withHosted((client) =>
-            client.callTool({ ...params, arguments: input }, CallToolResultSchema, requestOptions),
-          );
+          return await forward({ ...params, arguments: input });
         }
         const parsed = workbenchSearchInput.safeParse(input);
         if (includeProductHunt !== true || !parsed.success) {
@@ -307,13 +414,7 @@ export function buildTechDataLocalMcp(
           );
         }
         const queryHosted = async () => {
-          const response = await withHosted((client) =>
-            client.callTool(
-              { ...params, arguments: { q: parsed.data.q, limit: workbenchSearchLimit } },
-              CallToolResultSchema,
-              requestOptions,
-            ),
-          );
+          const response = await forward({ ...params, arguments: { q: parsed.data.q, limit: workbenchSearchLimit } });
           const result = CallToolResultSchema.safeParse(response);
           return result.success
             ? result.data
@@ -321,7 +422,7 @@ export function buildTechDataLocalMcp(
         };
         return await mergeLocalProductHuntSearch(parsed.data, queryHosted, getCatalog, signal);
       }
-      return await withHosted((client) => client.callTool(params, CallToolResultSchema, requestOptions));
+      return await forward(params);
     } catch (error) {
       if (!isHostedInterruption(error)) throw error;
       return failure("The hosted TechData tool could not complete this request.");

@@ -170,13 +170,16 @@ it("compares exact public records with per-record provenance and isolated lookup
     await server.connect(serverTransport);
     await client.connect(clientTransport);
     const compare = (records: unknown[]) =>
-      client.callTool({ name: "compare_techdata_records", arguments: { records } });
+      client.callTool({ name: "explore_data", arguments: { compare: { records } } });
     const nomad = { collection: "/nomad/", id: "rome-italy" };
     const food = { collection: "/food/products/", id: "prd_8fca52d81e3efe65fc331f06" };
+    expect(await compare([nomad, nomad])).toEqual(
+      await client.callTool({ name: "compare_techdata_records", arguments: { records: [nomad, nomad] } }),
+    );
     expect((await compare([nomad, nomad])).isError).toBe(true);
     expect(callTool).not.toHaveBeenCalled();
 
-    const localCatalog = await client.callTool({ name: "search_full_product_hunt_catalog", arguments: {} });
+    const localCatalog = await client.callTool({ name: "local_product_hunt", arguments: { search: {} } });
     const first = localCatalog.structuredContent as { rows: { slug: string }[] };
     const result = await compare([
       nomad,
@@ -290,7 +293,7 @@ it("compares exact public records with per-record provenance and isolated lookup
   }
 });
 
-it("adds local Product Hunt to the existing workbench search only when requested", async () => {
+it.each(["raw", "grouped"])("adds Product Hunt to the %s workbench search only when requested", async (catalog) => {
   const bytes = await readFile(path);
   const open = vi.fn(() =>
     openLocalProductHunt(path, {
@@ -318,7 +321,20 @@ it("adds local Product Hunt to the existing workbench search only when requested
   const server = buildTechDataLocalMcp(open, async () => ({
     listTools: async () => ({
       tools: [
-        { name: "search_techdata", inputSchema: { type: "object", required: ["q"], additionalProperties: false } },
+        catalog === "raw"
+          ? { name: "search_techdata", inputSchema: { type: "object", required: ["q"], additionalProperties: false } }
+          : {
+              name: "explore_data",
+              inputSchema: {
+                type: "object",
+                properties: {
+                  search: { type: "object", required: ["q"], additionalProperties: false },
+                  compare: { type: "object", description: "hosted comparison" },
+                  collections: { type: "object" },
+                },
+              },
+              outputSchema: { type: "object", required: ["hostedOnly"] },
+            },
       ],
     }),
     callTool,
@@ -331,18 +347,48 @@ it("adds local Product Hunt to the existing workbench search only when requested
     await server.connect(serverTransport);
     await client.connect(clientTransport);
     const { tools } = await client.listTools();
-    expect(tools.filter(({ name }) => name === "search_techdata")).toHaveLength(1);
-    expect(tools[0].inputSchema).toMatchObject({
-      required: ["q"],
-      additionalProperties: false,
-      properties: { includeProductHunt: { type: "boolean" } },
+    expect(tools.filter(({ name }) => name === "explore_data")).toHaveLength(1);
+    expect(tools.some(({ name }) => ["search_techdata", "compare_techdata_records"].includes(name))).toBe(false);
+    expect(tools[0].outputSchema).toBeUndefined();
+    expect(tools[0].inputSchema.properties).toMatchObject({
+      search: {
+        required: ["q"],
+        additionalProperties: false,
+        properties: { includeProductHunt: { type: "boolean" } },
+      },
+      compare: { description: expect.stringContaining("pinned local full snapshot") },
     });
-    const query = (args: Record<string, unknown>) => client.callTool({ name: "search_techdata", arguments: args });
+    const grouped = (args: Record<string, unknown>) => client.callTool({ name: "explore_data", arguments: args });
+    for (const args of [
+      {},
+      { search: {}, compare: {} },
+      { compare: {} },
+      { search: [] },
+      { export: {} },
+      { trace: {} },
+    ])
+      expect((await grouped(args)).isError).toBe(true);
+    expect(callTool).not.toHaveBeenCalled();
+    const query = (args: Record<string, unknown>) => grouped({ search: args });
+    const expected = (args: Record<string, unknown>) =>
+      catalog === "raw"
+        ? { name: "search_techdata", arguments: args }
+        : { name: "explore_data", arguments: { search: args } };
+    if (catalog === "grouped") {
+      await grouped({ collections: {} });
+      await client.callTool({ name: "list_techdata_collections", arguments: {} });
+      expect(callTool.mock.calls.map(([request]) => request)).toEqual(
+        Array(2).fill({ name: "explore_data", arguments: { collections: {} } }),
+      );
+    }
+    await client.callTool({ name: "search_techdata", arguments: { q: "cached" } });
+    expect(callTool.mock.calls.at(-1)?.[0]).toEqual(expected({ q: "cached" }));
+    callTool.mockClear();
     expect((await query({ q: "a" })).structuredContent).toEqual(published);
     expect((await query({ q: "a", collection: "nomad", includeProductHunt: false })).structuredContent).toEqual(
       published,
     );
-    expect(callTool.mock.calls.at(-1)?.[0].arguments).toEqual({ q: "a", collection: "nomad" });
+    expect(callTool.mock.calls.at(-1)?.[0]).toEqual(expected({ q: "a", collection: "nomad" }));
     expect((await query({ q: "a", collection: "nomad", includeProductHunt: true })).isError).toBe(true);
     expect(callTool).toHaveBeenCalledTimes(2);
     expect(open).not.toHaveBeenCalled();
@@ -358,7 +404,7 @@ it("adds local Product Hunt to the existing workbench search only when requested
       },
     });
     const merged = await query({ q: "  a  ", includeProductHunt: true, limit: 5 });
-    expect(callTool.mock.calls.at(-1)?.[0].arguments).toEqual({ q: "a", limit: 20 });
+    expect(callTool.mock.calls.at(-1)?.[0]).toEqual(expected({ q: "a", limit: 20 }));
     const data = (merged.structuredContent as typeof published).item;
     expect(data.hits).toHaveLength(5);
     expect(data.hits[0]).toEqual(published.item.hits[0]);
@@ -407,18 +453,20 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
     await client.connect(clientTransport);
     const { tools } = await client.listTools();
     expect(tools.map(({ name }) => name)).toEqual([
-      "list_techdata_collections",
+      "explore_data",
       "edit_techdata_saved_views",
-      "search_full_product_hunt_catalog",
-      "get_full_product_hunt_product",
+      "local_product_hunt",
       "export_full_product_hunt_catalog",
-      "export_product_hunt_research_trace",
-      "compare_techdata_records",
       "prepare_techdata_view_layout",
       "edit_techdata_compare_tray",
     ]);
     expect(open).not.toHaveBeenCalled();
-    const exportTrace = () => client.callTool({ name: "export_product_hunt_research_trace", arguments: {} });
+    const exportTrace = () => client.callTool({ name: "local_product_hunt", arguments: { trace: {} } });
+    expect(
+      (await client.callTool({ name: "local_product_hunt", arguments: { search: {}, product: {} } })).isError,
+    ).toBe(true);
+    expect((await client.callTool({ name: "local_product_hunt", arguments: { export: {} } })).isError).toBe(true);
+    expect(open).not.toHaveBeenCalled();
     expect((await exportTrace()).structuredContent).toMatchObject({
       schemaVersion: 1,
       workflow: "producthunt_catalog",
@@ -489,6 +537,7 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
     await expectCatalogExport(client, { hasWebsite: true }, data.total, data.rows[0].slug);
     await expectCatalogExport(client, { q: "no-such-techdata-fixture-slug" }, 0);
     const trace = await exportTrace();
+    expect(await client.callTool({ name: "export_product_hunt_research_trace", arguments: {} })).toEqual(trace);
     const snapshot = trace.structuredContent as { events: { type: string; occurredAt: string }[] };
     expect(snapshot.events.map(({ occurredAt: _occurredAt, ...event }) => event)).toEqual([
       { type: "stage_failed", stage: "full_catalog_load" },
@@ -594,14 +643,10 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
     await vi.waitFor(() => expect(first.close).toHaveBeenCalledOnce());
     const fresh = await client.listTools();
     expect(fresh.tools.map(({ name }) => name)).toEqual([
-      "list_techdata_collections",
-      "search_techdata",
+      "explore_data",
       "edit_techdata_saved_views",
-      "search_full_product_hunt_catalog",
-      "get_full_product_hunt_product",
+      "local_product_hunt",
       "export_full_product_hunt_catalog",
-      "export_product_hunt_research_trace",
-      "compare_techdata_records",
       "prepare_techdata_view_layout",
       "edit_techdata_compare_tray",
     ]);
@@ -616,12 +661,10 @@ it("recovers hosted sessions and forwards protocol errors", async () => {
     recovered.onclose?.();
     const localOnly = await client.listTools();
     expect(localOnly.tools.map(({ name }) => name)).toEqual([
+      "explore_data",
       "edit_techdata_saved_views",
-      "search_full_product_hunt_catalog",
-      "get_full_product_hunt_product",
+      "local_product_hunt",
       "export_full_product_hunt_catalog",
-      "export_product_hunt_research_trace",
-      "compare_techdata_records",
       "prepare_techdata_view_layout",
       "edit_techdata_compare_tray",
     ]);
