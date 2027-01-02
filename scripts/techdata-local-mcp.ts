@@ -5,6 +5,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
+  type CallToolRequest,
   CallToolRequestSchema,
   type CallToolResult,
   CallToolResultSchema,
@@ -218,6 +219,20 @@ export function buildTechDataLocalMcp(
   const trace = createResearchTrace(() => "");
   let catalog: Promise<LocalProductHunt> | undefined;
   let hosted: Promise<HostedTools> | undefined;
+  // A reconnected client can be on a different gateway generation. Remember
+  // the catalog per connection and retain the original calls before discovery.
+  const groupedClients = new WeakSet<HostedTools>();
+  function forward(params: CallToolRequest["params"]) {
+    return withHosted((client) => {
+      const key =
+        params.name === workbenchSearchTool ? "search" : params.name === collectionTool ? "collections" : undefined;
+      const request =
+        key && groupedClients.has(client)
+          ? { ...params, name: workbenchName, arguments: { [key]: params.arguments ?? {} } }
+          : params;
+      return client.callTool(request, CallToolResultSchema, requestOptions);
+    });
+  }
   const getCatalog = () => {
     catalog ??= openCatalog()
       .then((value) => {
@@ -288,6 +303,8 @@ export function buildTechDataLocalMcp(
             cursors.add(cursor);
           }
         } while (cursor);
+        if (tools.some((tool) => tool.name === workbenchName)) groupedClients.add(client);
+        else groupedClients.delete(client);
         return { tools: discover(tools) };
       });
     } catch (error) {
@@ -303,8 +320,7 @@ export function buildTechDataLocalMcp(
     );
 
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
-    // Both gateway generations accept the original operation names. Route
-    // through the same local checks before forwarding any hosted arguments.
+    // Normalize cached and grouped requests before any local dispatch.
     const group = groups.get(params.name);
     if (group) {
       const entries = Object.entries(params.arguments ?? {});
@@ -389,9 +405,7 @@ export function buildTechDataLocalMcp(
       if (params.name === workbenchSearchTool && params.arguments?.includeProductHunt !== undefined) {
         const { includeProductHunt, ...input } = params.arguments;
         if (includeProductHunt === false) {
-          return await withHosted((client) =>
-            client.callTool({ ...params, arguments: input }, CallToolResultSchema, requestOptions),
-          );
+          return await forward({ ...params, arguments: input });
         }
         const parsed = workbenchSearchInput.safeParse(input);
         if (includeProductHunt !== true || !parsed.success) {
@@ -400,13 +414,7 @@ export function buildTechDataLocalMcp(
           );
         }
         const queryHosted = async () => {
-          const response = await withHosted((client) =>
-            client.callTool(
-              { ...params, arguments: { q: parsed.data.q, limit: workbenchSearchLimit } },
-              CallToolResultSchema,
-              requestOptions,
-            ),
-          );
+          const response = await forward({ ...params, arguments: { q: parsed.data.q, limit: workbenchSearchLimit } });
           const result = CallToolResultSchema.safeParse(response);
           return result.success
             ? result.data
@@ -414,7 +422,7 @@ export function buildTechDataLocalMcp(
         };
         return await mergeLocalProductHuntSearch(parsed.data, queryHosted, getCatalog, signal);
       }
-      return await withHosted((client) => client.callTool(params, CallToolResultSchema, requestOptions));
+      return await forward(params);
     } catch (error) {
       if (!isHostedInterruption(error)) throw error;
       return failure("The hosted TechData tool could not complete this request.");

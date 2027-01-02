@@ -173,6 +173,9 @@ it("compares exact public records with per-record provenance and isolated lookup
       client.callTool({ name: "explore_data", arguments: { compare: { records } } });
     const nomad = { collection: "/nomad/", id: "rome-italy" };
     const food = { collection: "/food/products/", id: "prd_8fca52d81e3efe65fc331f06" };
+    expect(await compare([nomad, nomad])).toEqual(
+      await client.callTool({ name: "compare_techdata_records", arguments: { records: [nomad, nomad] } }),
+    );
     expect((await compare([nomad, nomad])).isError).toBe(true);
     expect(callTool).not.toHaveBeenCalled();
 
@@ -366,13 +369,26 @@ it.each(["raw", "grouped"])("adds Product Hunt to the %s workbench search only w
     ])
       expect((await grouped(args)).isError).toBe(true);
     expect(callTool).not.toHaveBeenCalled();
-    const query = (args: Record<string, unknown>) =>
-      catalog === "raw" ? client.callTool({ name: "search_techdata", arguments: args }) : grouped({ search: args });
+    const query = (args: Record<string, unknown>) => grouped({ search: args });
+    const expected = (args: Record<string, unknown>) =>
+      catalog === "raw"
+        ? { name: "search_techdata", arguments: args }
+        : { name: "explore_data", arguments: { search: args } };
+    if (catalog === "grouped") {
+      await grouped({ collections: {} });
+      await client.callTool({ name: "list_techdata_collections", arguments: {} });
+      expect(callTool.mock.calls.map(([request]) => request)).toEqual(
+        Array(2).fill({ name: "explore_data", arguments: { collections: {} } }),
+      );
+    }
+    await client.callTool({ name: "search_techdata", arguments: { q: "cached" } });
+    expect(callTool.mock.calls.at(-1)?.[0]).toEqual(expected({ q: "cached" }));
+    callTool.mockClear();
     expect((await query({ q: "a" })).structuredContent).toEqual(published);
     expect((await query({ q: "a", collection: "nomad", includeProductHunt: false })).structuredContent).toEqual(
       published,
     );
-    expect(callTool.mock.calls.at(-1)?.[0].arguments).toEqual({ q: "a", collection: "nomad" });
+    expect(callTool.mock.calls.at(-1)?.[0]).toEqual(expected({ q: "a", collection: "nomad" }));
     expect((await query({ q: "a", collection: "nomad", includeProductHunt: true })).isError).toBe(true);
     expect(callTool).toHaveBeenCalledTimes(2);
     expect(open).not.toHaveBeenCalled();
@@ -388,7 +404,7 @@ it.each(["raw", "grouped"])("adds Product Hunt to the %s workbench search only w
       },
     });
     const merged = await query({ q: "  a  ", includeProductHunt: true, limit: 5 });
-    expect(callTool.mock.calls.at(-1)?.[0].arguments).toEqual({ q: "a", limit: 20 });
+    expect(callTool.mock.calls.at(-1)?.[0]).toEqual(expected({ q: "a", limit: 20 }));
     const data = (merged.structuredContent as typeof published).item;
     expect(data.hits).toHaveLength(5);
     expect(data.hits[0]).toEqual(published.item.hits[0]);
@@ -521,6 +537,7 @@ it("preserves hosted tools and searches the source snapshot locally", async () =
     await expectCatalogExport(client, { hasWebsite: true }, data.total, data.rows[0].slug);
     await expectCatalogExport(client, { q: "no-such-techdata-fixture-slug" }, 0);
     const trace = await exportTrace();
+    expect(await client.callTool({ name: "export_product_hunt_research_trace", arguments: {} })).toEqual(trace);
     const snapshot = trace.structuredContent as { events: { type: string; occurredAt: string }[] };
     expect(snapshot.events.map(({ occurredAt: _occurredAt, ...event }) => event)).toEqual([
       { type: "stage_failed", stage: "full_catalog_load" },
